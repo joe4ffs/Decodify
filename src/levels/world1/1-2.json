@@ -2,7 +2,7 @@
   "id": "1-2",
   "world": 1,
   "name": "The Toolkit",
-  "theme": "dusk",
+  "theme": "network",
   "playerStart": {
     "x": 2,
     "y": 13
@@ -41,8 +41,8 @@
       "y": 14,
       "name": "Keeper",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
+        "Boot Sector keeper. I watch the old toolkit.",
+        "Springs and lifts still work down here. Use them.",
         "The spring over there is very proud of itself."
       ]
     },

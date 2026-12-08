@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
+import { isTouchDevice, touchText } from '@/ui/touchText';
 
 export interface NpcOptions {
   name: string;
@@ -79,7 +80,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.bubble?.destroy();
 
     const bubble = this.scene.add
-      .text(this.x, this.y - 24, line, {
+      .text(this.x, this.y - 24, isTouchDevice() ? touchText(line) : line, {
         fontFamily: GAME.FONT,
         fontSize: '12px',
         color: '#0d1117',

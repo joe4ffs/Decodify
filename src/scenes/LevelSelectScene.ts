@@ -74,7 +74,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     addScanlines(this);
 
-    this.select(0);
+    // Start on the next level to play: the first open one not cleared yet.
+    const next = this.cards.findIndex((card) => !card.locked && !save.bestFor(card.level.id));
+    this.select(next >= 0 ? next : 0);
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));

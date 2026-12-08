@@ -8,6 +8,7 @@ import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
 import { formatTime } from '@/utils/math';
 import { aiStatus, type AiStatus } from '@/ai/status';
+import { isTouchDevice, touchText } from '@/ui/touchText';
 import type { Phase } from '@/types';
 
 /**
@@ -149,7 +150,7 @@ export class HudScene extends Phaser.Scene {
       this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
     }
 
-    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
+    if (isTouchDevice()) {
       this.touch = new TouchControls(this);
     }
 
@@ -219,7 +220,7 @@ export class HudScene extends Phaser.Scene {
 
   private showToast(text: string): void {
     this.tweens.killTweensOf(this.toast);
-    this.toast.setText(text).setAlpha(0);
+    this.toast.setText(this.touch ? touchText(text) : text).setAlpha(0);
 
     this.tweens.add({
       targets: this.toast,

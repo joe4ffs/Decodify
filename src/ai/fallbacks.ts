@@ -74,7 +74,7 @@ export const FALLBACK_HINTS: Record<HazardKind, string[]> = {
     'Line up on the edge of the platform before you jump the gap.',
   ],
   none: [
-    'Try the other phase: the faint outlines show what will appear.',
+    'Relays save your place. Take it one section at a time.',
     'Hold jump longer for height, tap it for a short hop.',
   ],
 };
