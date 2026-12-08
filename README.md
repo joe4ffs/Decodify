@@ -62,6 +62,11 @@ Touch devices get on-screen controls, including a ⇄ flip button.
   refused with a "denied" buzz and a red flash, and the cooldown is not used.
 - A 150 ms cooldown stops accidental double flips. Each flip has its own sound,
   a screen tint, a camera punch and a ring effect.
+- **The hero shows the phase.** You play a small data packet whose visor, core
+  and antenna glow cyan in SIGNAL and magenta in NOISE.
+- **You meet it early.** Near the end of 1-2, a cyan pillar blocks the path and
+  the Decoder appears for the first time to teach the flip. Then World 2 builds
+  on it.
 
 ### Hazards that use the mechanic
 
@@ -102,8 +107,9 @@ The Decoder is an NPC in every World 2 level.
 - **Adaptive hints.** After 3 deaths, or 45 s without progress in the same
   area, you get one `◆ DECODER` hint about the hazard nearest to you: firewall,
   drone, phase blocks or spikes.
-- **Live status.** The HUD shows `AI ● online` or `AI ○ offline · built-in`.
-  The Pause screen says the same in words.
+- **Live status.** The HUD shows `AI ● online`, `AI ○ offline · built-in`
+  (gateway down) or `AI ○ built-in` (no AI configured). The Pause screen says
+  the same in words.
 
 **How it behaves offline.** Every line is shown immediately from authored or
 built-in text. A model reply can only replace that text later, and only if it
@@ -112,7 +118,8 @@ The game never waits for a reply:
 
 | Situation                  | Result                                                                                  |
 | :------------------------- | :-------------------------------------------------------------------------------------- |
-| No gateway / no key        | Plays and finishes normally; badge shows `offline · built-in`                           |
+| No AI configured (default) | No request is ever sent, so there are no console errors; badge shows `built-in`         |
+| Gateway down               | Plays and finishes normally; badge shows `offline · built-in`                           |
 | Slow model (tested at 8 s) | No pause in movement; the built-in line shows first, then the AI line if still relevant |
 | Junk or prose reply        | Rejected; the built-in line stays                                                       |
 | Restart during a request   | The late reply is discarded                                                             |
@@ -120,11 +127,13 @@ The game never waits for a reply:
 
 Details, prompts and setup: [docs/AI.md](docs/AI.md). To see the online path
 without a real model, run `npm run ai:mock` (a local fake gateway on `:3001`)
-next to `npm run dev`. Replies then start with `[mock]`.
+and `npm run dev:mock` in two terminals. Replies then start with `[mock]`.
 
 To use a real model, copy `.env.example` to `.env.local`, point
 `FREELLMAPI_URL` at FreeLLMAPI or any OpenAI-compatible `/v1` endpoint, and
-set the key and model. `.env.local` is git-ignored, and no keys are in `src/`.
+set the key and model. The game only calls the AI when a key is set (or
+`VITE_AI_ENABLED=true` for a keyless gateway). `.env.local` is git-ignored,
+and no keys are in `src/`.
 
 ### Polish
 
@@ -134,6 +143,9 @@ set the key and model. `.env.local` is git-ignored, and no keys are in `src/`.
 - **Sound:** all synthesized at runtime with WebAudio: flips, denied buzz, jump,
   shard, secret, death, checkpoint, win and menu blips. Mute with `M`; the
   choice is saved.
+- **Music:** a synthesized loop that follows the phase. SIGNAL is bright and
+  NOISE is dark and gritty, with a filter sweep on each flip. It gets quieter
+  while paused and stops in menus.
 - **Game feel:** a brief freeze on death, a glitch burst, a materialize effect
   on respawn, and a camera punch on flip.
 - **Readable hints:** level hints and Decoder hints appear under the HUD bar,
@@ -156,7 +168,10 @@ set the key and model. `.env.local` is git-ignored, and no keys are in `src/`.
   terrain, and that checkpoints exist.
 - **Pure, tested logic.** Phase rules, beam timing, run state, saves (v2 with
   v1 migration), the AI service and hint triggers are Phaser-free modules with
-  Vitest coverage: 102 unit tests, plus Playwright smoke tests.
+  Vitest coverage: 110 unit tests. Playwright end-to-end tests cover
+  booting, level progression, the flip, a refused flip, checkpoint respawn,
+  restart, and the Decoder with no AI configured (no network request, no
+  console error).
 - **No console errors** in normal play.
 - Fixed a starter input bug: arrow keys and Space were swallowed before Phaser
   saw them. They are now captured in the game config, which also keeps the
@@ -169,7 +184,7 @@ src/
   ai/            client.ts, decoder.ts (service), fallbacks.ts, hazards.ts, status.ts
   systems/       PhaseManager, beamTiming, GameState (deaths/checkpoints), HintTracker, SaveManager v2
   entities/      FirewallBeam, PacketDrone, Checkpoint, DecoderNpc, Coin (+ SecretShard)
-  core/          sfx.ts (WebAudio synth), textures.ts (procedural art), background.ts
+  core/          sfx.ts and music.ts (WebAudio synth), textures.ts (procedural art), background.ts
   levels/world2/ 2-1 Handshake, 2-2 Packet Loss, 2-3 Root Access
   utils/         phaseGeometry, objectRules, validateLevel
 scripts/mock-llm.ts   offline fake AI gateway (npm run ai:mock)
@@ -180,16 +195,17 @@ tests/unit/           phase, decoder, levels, sfx, save, validator ...
 
 ## Scripts
 
-| Command            | What it does                                                    |
-| :----------------- | :-------------------------------------------------------------- |
-| `npm run dev`      | Dev server with hot reload (and the `/llm` AI proxy)            |
-| `npm run check`    | Name check, secret scan, validate, typecheck, unit tests, build |
-| `npm run build`    | Type-check and build into `dist/`                               |
-| `npm run preview`  | Serve the production build                                      |
-| `npm test`         | Vitest unit tests                                               |
-| `npm run test:e2e` | Playwright smoke tests (`npx playwright install chromium` once) |
-| `npm run validate` | Validate every level JSON                                       |
-| `npm run ai:mock`  | Fake OpenAI-compatible gateway for demoing the Decoder online   |
+| Command            | What it does                                                         |
+| :----------------- | :------------------------------------------------------------------- |
+| `npm run dev`      | Dev server with hot reload (and the `/llm` AI proxy)                 |
+| `npm run check`    | Name check, secret scan, validate, typecheck, unit tests, build      |
+| `npm run build`    | Type-check and build into `dist/`                                    |
+| `npm run preview`  | Serve the production build                                           |
+| `npm test`         | Vitest unit tests                                                    |
+| `npm run test:e2e` | Playwright end-to-end tests (`npx playwright install chromium` once) |
+| `npm run validate` | Validate every level JSON                                            |
+| `npm run ai:mock`  | Fake OpenAI-compatible gateway for demoing the Decoder online        |
+| `npm run dev:mock` | Dev server with the AI switched on, for use with `ai:mock`           |
 
 A static deploy of `dist/` works anywhere (`base: './'`). It has no AI proxy,
 so the Decoder runs on its built-in lines there.
@@ -202,8 +218,8 @@ so the Decoder runs on its built-in lines there.
   starter kit.
 - **Art:** all graphics are drawn in code at startup (`src/core/textures.ts`,
   `src/core/background.ts`). No image files are loaded.
-- **Audio:** all sound is synthesized live with the Web Audio API
-  (`src/core/sfx.ts`). No audio files are used.
+- **Audio:** all sound effects and music are synthesized live with the Web
+  Audio API (`src/core/sfx.ts`, `src/core/music.ts`). No audio files are used.
 - **Fonts:** system fonts only.
 - **AI (optional):** any OpenAI-compatible endpoint, for example
   [FreeLLMAPI](https://freellmapi.co). None is required.

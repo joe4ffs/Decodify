@@ -13,7 +13,7 @@ get right that way.
 ## Before recording
 
 - [ ] Use a fresh browser profile, or press `R` twice on the title screen to erase saves.
-- [ ] Have two terminals ready: `npm run dev`, and `npm run ai:mock` (or a real gateway in `.env.local`).
+- [ ] Have two terminals ready: `npm run ai:mock` and `npm run dev:mock` (or `npm run dev` with a real gateway in `.env.local`).
 - [ ] Record at 1280×720 or higher, with game audio **on**. The sound design is part of the pitch.
 - [ ] Practise 2-1 and 2-3 a few times, so the death you show is deliberate and the rest look clean.
 - [ ] Optional: a second window with `npm run check` already run, for the tech shot.
@@ -77,13 +77,13 @@ ledges, then the hidden ✦ shard and its chime.
 
 **Voice-over:**
 
-> "Every sound is synthesized live and every graphic is drawn in code. Results
+> "Every sound and the music are synthesized live, and every graphic is drawn in code. Results
 > track best time, fewest deaths and secrets, and Assist mode slows the
 > firewalls."
 
 ## 1:30 to 2:00 · AI: the Decoder (online)
 
-**On screen** (`npm run ai:mock` or a real gateway running):
+**On screen** (`npm run ai:mock` and `npm run dev:mock`, or a real gateway):
 
 1. Enter 2-2. Zoom in on the HUD badge `AI ● online`.
 2. The Decoder speaks on its own. Show a line from the model.

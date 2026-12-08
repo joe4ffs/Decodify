@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '@/core/music';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { sfx } from '@/core/sfx';
@@ -30,6 +31,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    music.stop();
     // Fields survive `scene.restart()` (the U shortcut restarts this scene), so
     // reset them here or stale, still-"locked" cards from before the unlock
     // shadow the new ones.
@@ -116,11 +118,16 @@ export class LevelSelectScene extends Phaser.Scene {
     const secretsTotal = (level.objects ?? []).filter((o) => o.type === 'shard.secret').length;
     const best = save.bestFor(level.id);
     const secretMark = this.add
-      .text(width / 2 - 10, -height / 2 + 7, secretsTotal > 0 ? `✦ ${best?.secrets ?? 0}/${secretsTotal}` : '', {
-        fontFamily: GAME.MONO,
-        fontSize: '11px',
-        color: (best?.secrets ?? 0) > 0 ? UI.noise.css : UI.dim,
-      })
+      .text(
+        width / 2 - 10,
+        -height / 2 + 7,
+        secretsTotal > 0 ? `✦ ${best?.secrets ?? 0}/${secretsTotal}` : '',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '11px',
+          color: (best?.secrets ?? 0) > 0 ? UI.noise.css : UI.dim,
+        },
+      )
       .setOrigin(1, 0);
 
     const name = this.add

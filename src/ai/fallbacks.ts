@@ -6,13 +6,7 @@
  */
 
 /** What the Decoder is reacting to. */
-export type Situation =
-  | 'arrival'
-  | 'firstFlip'
-  | 'manyDeaths'
-  | 'slow'
-  | 'fast'
-  | 'allShards';
+export type Situation = 'arrival' | 'firstFlip' | 'manyDeaths' | 'slow' | 'fast' | 'allShards';
 
 /** The kind of trouble near where the player keeps dying or stalling. */
 export type HazardKind = 'beam' | 'drone' | 'phase' | 'spikes' | 'none';
@@ -64,7 +58,7 @@ export const FALLBACK_LINES: Record<Situation, string[]> = {
 /** Hints shown when the player is stuck near a kind of hazard. */
 export const FALLBACK_HINTS: Record<HazardKind, string[]> = {
   beam: [
-    'Firewalls flicker amber before they fire. Move on the flicker\'s end, not its start.',
+    "Firewalls flicker amber before they fire. Move on the flicker's end, not its start.",
     'Count one full firewall cycle from safety, then go right as it shuts off.',
   ],
   drone: [

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '@/core/music';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
@@ -20,6 +21,7 @@ export class ResultScene extends Phaser.Scene {
   }
 
   create(data: RunResult): void {
+    music.stop();
     this.result = data;
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
@@ -52,7 +54,14 @@ export class ResultScene extends Phaser.Scene {
     const panelTop = 172;
     const rowH = 30;
     this.add
-      .rectangle(cx, panelTop + (rows.length * rowH) / 2 + 4, 420, rows.length * rowH + 24, UI.panel, 0.92)
+      .rectangle(
+        cx,
+        panelTop + (rows.length * rowH) / 2 + 4,
+        420,
+        rows.length * rowH + 24,
+        UI.panel,
+        0.92,
+      )
       .setStrokeStyle(2, UI.edge, 1);
 
     rows.forEach(([label, value, isBest], i) => {
@@ -78,7 +87,13 @@ export class ResultScene extends Phaser.Scene {
             padding: { x: 6, y: 2 },
           })
           .setOrigin(0, 0.5);
-        this.tweens.add({ targets: [tag, valueText], alpha: 0.4, duration: 400, yoyo: true, repeat: 3 });
+        this.tweens.add({
+          targets: [tag, valueText],
+          alpha: 0.4,
+          duration: 400,
+          yoyo: true,
+          repeat: 3,
+        });
       }
     });
 
@@ -122,7 +137,9 @@ export class ResultScene extends Phaser.Scene {
       .text(
         cx,
         GAME.HEIGHT - 26,
-        next ? 'ENTER  next      R  retry      ESC  level select' : 'ENTER / ESC  level select      R  retry',
+        next
+          ? 'ENTER  next      R  retry      ESC  level select'
+          : 'ENTER / ESC  level select      R  retry',
         { fontFamily: GAME.MONO, fontSize: '12px', color: UI.dim },
       )
       .setOrigin(0.5)

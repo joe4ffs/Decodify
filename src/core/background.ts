@@ -70,7 +70,10 @@ function createNetworkBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
 
   // Data rain: short dashes in columns, SIGNAL cyan and NOISE magenta.
   const rainWidth = widthPx * 0.15 + GAME.WIDTH;
-  const rain = scene.add.graphics().setScrollFactor(0.15, 0).setDepth(DEPTH.hills - 1);
+  const rain = scene.add
+    .graphics()
+    .setScrollFactor(0.15, 0)
+    .setDepth(DEPTH.hills - 1);
   for (let x = 8; x < rainWidth; x += 22) {
     const color = rand() < 0.5 ? 0x22e6ff : 0xff2bd6;
     const offset = rand() * 60;
@@ -92,7 +95,7 @@ function createNetworkBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   const rackWidth = widthPx * 0.35 + GAME.WIDTH;
   const racks = scene.add.graphics().setScrollFactor(0.35, 0).setDepth(DEPTH.hills);
   const leds: Phaser.GameObjects.Rectangle[] = [];
-  for (let x = 0; x < rackWidth; ) {
+  for (let x = 0; x < rackWidth;) {
     const w = 60 + rand() * 70;
     const h = 120 + rand() * 220;
     const top = GAME.HEIGHT - h;

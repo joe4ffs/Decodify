@@ -338,12 +338,16 @@ function drawWalker(ctx: Ctx): void {
   frame(32, 2, -1);
 }
 
-function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+/**
+ * The hero: a small data packet with a visor. Its glow (rim, eyes, antenna
+ * tip, core) is drawn in the current phase colour; `redrawHero` repaints it
+ * when the world flips, so the player always shows which phase is solid.
+ */
+function drawHero(ctx: Ctx, accent: string): void {
+  const shell = '#1a2740';
+  const shellLight = '#2b3f63';
+  const limb = '#2a3a5c';
+  const visor = '#070b14';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -351,90 +355,53 @@ function drawHero(ctx: Ctx): void {
     ctx.clearRect(ox, 0, 32, 32);
 
     const isRun = index >= 1 && index <= 4;
-    const phase = isRun ? index - 1 : 0;
-    const bob = isRun && phase % 2 === 1 ? 1 : 0;
+    const step = isRun ? index - 1 : 0;
+    const bob = isRun && step % 2 === 1 ? 1 : 0;
     const hurt = index === 7;
 
     let footA = 26;
     let footB = 26;
     let offA = -6;
     let offB = 2;
-
     if (isRun) {
-      const swing = [0, 2, 0, -2][phase] ?? 0;
-      const lift = [0, 1, 0, 1][phase] ?? 0;
+      const swing = [0, 2, 0, -2][step] ?? 0;
+      const lift = [0, 1, 0, 1][step] ?? 0;
       offA = -6 + swing;
       offB = 2 - swing;
       footA = 26 - lift;
       footB = 26 - (1 - lift);
     } else if (index === 5) {
-      // jump: feet tucked
       footA = 24;
       footB = 24;
       offA = -5;
       offB = 1;
-    } else if (index === 6) {
-      // fall: feet spread
+    } else if (index === 6 || hurt) {
       offA = -8;
       offB = 4;
-    } else if (hurt) {
-      footA = 25;
-      footB = 25;
-      offA = -8;
-      offB = 4;
+      footA = hurt ? 25 : 26;
+      footB = footA;
     }
 
-    // shoes
-    ctx.fillStyle = shoe;
+    // feet
+    ctx.fillStyle = limb;
     rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
     ctx.fill();
     rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
     ctx.fill();
 
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
-    ctx.fill();
-
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
-
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
+    // antenna
+    ctx.fillStyle = '#7f93b5';
+    ctx.fillRect(ox + 15, 2 + bob, 2, 5);
+    ctx.fillStyle = accent;
+    circle(ctx, ox + 16, 2.5 + bob, 1.9);
     ctx.fill();
 
-    if (hurt) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
-        ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
-        ctx.stroke();
-      });
-    } else {
-      ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
-      ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
-      ctx.fill();
-    }
-
-    // arms
-    ctx.fillStyle = body;
+    // arms (raised on the jump frame)
+    ctx.fillStyle = limb;
     if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
+      rounded(ctx, ox + 4, 9 + bob, 4, 8, 2);
+      ctx.fill();
+      rounded(ctx, ox + 24, 9 + bob, 4, 8, 2);
       ctx.fill();
     } else {
       rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
@@ -443,16 +410,69 @@ function drawHero(ctx: Ctx): void {
       ctx.fill();
     }
 
-    // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
+    // shell
+    ctx.fillStyle = shell;
+    rounded(ctx, ox + 8, 7 + bob, 16, 20, 5);
+    ctx.fill();
+    ctx.fillStyle = shellLight;
+    rounded(ctx, ox + 9, 8 + bob, 7, 4, 2);
+    ctx.fill();
+
+    // visor and eyes
+    ctx.fillStyle = visor;
+    rounded(ctx, ox + 10, 11 + bob, 12, 6, 2);
+    ctx.fill();
+    if (hurt) {
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.lineWidth = 1.3;
+      [13.5, 18.5].forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(ox + x - 1.5, 12.5 + bob);
+        ctx.lineTo(ox + x + 1.5, 15.5 + bob);
+        ctx.moveTo(ox + x + 1.5, 12.5 + bob);
+        ctx.lineTo(ox + x - 1.5, 15.5 + bob);
+        ctx.stroke();
+      });
+    } else {
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = accent;
+      ctx.fillRect(ox + 11, 12 + bob, 10, 4);
+      ctx.globalAlpha = 1;
+      ctx.fillRect(ox + 13, 12.5 + bob, 2, 3);
+      ctx.fillRect(ox + 18, 12.5 + bob, 2, 3);
+    }
+
+    // core: a small diamond on the chest
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(ox + 16, 19 + bob);
+    ctx.lineTo(ox + 18.5, 21.5 + bob);
+    ctx.lineTo(ox + 16, 24 + bob);
+    ctx.lineTo(ox + 13.5, 21.5 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // rim glow: keeps the dark shell readable on dark backgrounds
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.85;
     ctx.lineWidth = 1;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
+    rounded(ctx, ox + 8.5, 7.5 + bob, 15, 19, 5);
     ctx.stroke();
 
     ctx.restore();
   };
 
   for (let i = 0; i < HERO_FRAME_COUNT; i++) drawFrame(i);
+}
+
+/** Repaint the hero's glow in the colour of `phase` (the frames are unchanged). */
+export function redrawHero(scene: Phaser.Scene, phase: Phase): void {
+  const texture = scene.textures.get(TEX.hero);
+  if (!(texture instanceof Phaser.Textures.CanvasTexture)) return;
+  const ctx = texture.getContext();
+  ctx.clearRect(0, 0, texture.width, texture.height);
+  drawHero(ctx, PHASE_COLORS[phase].css);
+  texture.refresh();
 }
 
 /* ------------------------------------------------------------------- entry */
@@ -734,7 +754,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
 
   // Hero and walker are strips, so we slice them into frames manually.
   makeCanvas(scene, TEX.hero, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, (ctx) => {
-    drawHero(ctx);
+    drawHero(ctx, PHASE_COLORS.signal.css);
   });
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 

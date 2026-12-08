@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { aiConfigured } from '@/ai/client';
 import {
   DecoderService,
   MAX_LINE_LENGTH,
@@ -35,8 +36,11 @@ const run = (overrides: Partial<RunSnapshot> = {}): RunSnapshot => ({
 
 /** A controllable fake model: resolve each call by hand. */
 function fakeAsk() {
-  const calls: Array<{ prompt: string; resolve: (v: DecoderReply | null) => void; guard: (v: unknown) => boolean }> =
-    [];
+  const calls: Array<{
+    prompt: string;
+    resolve: (v: DecoderReply | null) => void;
+    guard: (v: unknown) => boolean;
+  }> = [];
   const ask: AskJsonFn = (prompt, guard) =>
     new Promise((resolve) => {
       // Mirror the real client: the guard runs before anything is returned.
@@ -110,27 +114,48 @@ describe('DecoderService', () => {
   it('returns fallback lines synchronously, before any network reply', () => {
     const { ask } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock });
-    const lines = service.dialogue(run({ deaths: 6 }), () => {}, () => true);
+    const lines = service.dialogue(
+      run({ deaths: 6 }),
+      () => {},
+      () => true,
+    );
     expect(lines).toEqual(FALLBACK_LINES.manyDeaths);
   });
 
   it('prefers the level designer lines when nothing notable happened yet', () => {
     const { ask } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock });
-    expect(service.dialogue(run(), () => {}, () => true, ['Authored.'])).toEqual(['Authored.']);
+    expect(
+      service.dialogue(
+        run(),
+        () => {},
+        () => true,
+        ['Authored.'],
+      ),
+    ).toEqual(['Authored.']);
   });
 
   it('applies a valid AI reply later and caches it', async () => {
     const { ask, calls } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock });
     const applied: string[][] = [];
-    service.dialogue(run({ deaths: 6 }), (l) => applied.push(l), () => true);
+    service.dialogue(
+      run({ deaths: 6 }),
+      (l) => applied.push(l),
+      () => true,
+    );
     calls[0]!.resolve({ lines: ['  "Retransmitting you."  '] });
     await flush();
     expect(applied).toEqual([['Retransmitting you.']]);
     expect(aiStatus.status).toBe('online');
     // Cached: the next ask for the same situation is instant and offline-proof.
-    expect(service.dialogue(run({ deaths: 7 }), () => {}, () => true)).toEqual(['Retransmitting you.']);
+    expect(
+      service.dialogue(
+        run({ deaths: 7 }),
+        () => {},
+        () => true,
+      ),
+    ).toEqual(['Retransmitting you.']);
     expect(calls.length).toBe(1);
   });
 
@@ -138,7 +163,11 @@ describe('DecoderService', () => {
     const { ask, calls } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock });
     const applied: string[][] = [];
-    service.dialogue(run({ deaths: 6 }), (l) => applied.push(l), () => true);
+    service.dialogue(
+      run({ deaths: 6 }),
+      (l) => applied.push(l),
+      () => true,
+    );
     calls[0]!.resolve(null);
     await flush();
     expect(applied).toEqual([]);
@@ -149,7 +178,11 @@ describe('DecoderService', () => {
     const { ask, calls } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock });
     const applied: string[][] = [];
-    service.dialogue(run({ deaths: 6 }), (l) => applied.push(l), () => true);
+    service.dialogue(
+      run({ deaths: 6 }),
+      (l) => applied.push(l),
+      () => true,
+    );
     calls[0]!.resolve({ lines: ['<script>'] } as DecoderReply);
     await flush();
     expect(applied).toEqual([]);
@@ -158,7 +191,13 @@ describe('DecoderService', () => {
   it('survives a throwing client', async () => {
     const ask: AskJsonFn = () => Promise.reject(new Error('network down'));
     const service = new DecoderService({ ask, now: () => clock });
-    expect(() => service.dialogue(run({ deaths: 6 }), () => {}, () => true)).not.toThrow();
+    expect(() =>
+      service.dialogue(
+        run({ deaths: 6 }),
+        () => {},
+        () => true,
+      ),
+    ).not.toThrow();
     await flush();
     expect(aiStatus.status).toBe('offline');
   });
@@ -168,7 +207,11 @@ describe('DecoderService', () => {
     const service = new DecoderService({ ask, now: () => clock });
     let alive = true;
     const applied: string[][] = [];
-    service.dialogue(run({ deaths: 6 }), (l) => applied.push(l), () => alive);
+    service.dialogue(
+      run({ deaths: 6 }),
+      (l) => applied.push(l),
+      () => alive,
+    );
     alive = false;
     calls[0]!.resolve({ lines: ['Too late.'] });
     await flush();
@@ -178,30 +221,75 @@ describe('DecoderService', () => {
   it('keeps at most one request in flight and rate-limits', async () => {
     const { ask, calls } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock, minGapMs: 5000 });
-    service.dialogue(run({ deaths: 6 }), () => {}, () => true);
-    service.hint(run(), 'beam', 'deaths', () => {}, () => true);
+    service.dialogue(
+      run({ deaths: 6 }),
+      () => {},
+      () => true,
+    );
+    service.hint(
+      run(),
+      'beam',
+      'deaths',
+      () => {},
+      () => true,
+    );
     expect(calls.length).toBe(1);
     calls[0]!.resolve({ lines: ['ok'] });
     await flush();
     clock += 1000;
-    service.hint(run(), 'beam', 'deaths', () => {}, () => true);
+    service.hint(
+      run(),
+      'beam',
+      'deaths',
+      () => {},
+      () => true,
+    );
     expect(calls.length).toBe(1);
     clock += 5000;
-    service.hint(run(), 'beam', 'deaths', () => {}, () => true);
+    service.hint(
+      run(),
+      'beam',
+      'deaths',
+      () => {},
+      () => true,
+    );
     expect(calls.length).toBe(2);
   });
 
   it('backs off after a failure so an offline gateway is not hammered', async () => {
     const { ask, calls } = fakeAsk();
-    const service = new DecoderService({ ask, now: () => clock, minGapMs: 1000, offlineBackoffMs: 30_000 });
-    service.hint(run(), 'beam', 'deaths', () => {}, () => true);
+    const service = new DecoderService({
+      ask,
+      now: () => clock,
+      minGapMs: 1000,
+      offlineBackoffMs: 30_000,
+    });
+    service.hint(
+      run(),
+      'beam',
+      'deaths',
+      () => {},
+      () => true,
+    );
     calls[0]!.resolve(null);
     await flush();
     clock += 10_000;
-    service.hint(run(), 'drone', 'deaths', () => {}, () => true);
+    service.hint(
+      run(),
+      'drone',
+      'deaths',
+      () => {},
+      () => true,
+    );
     expect(calls.length).toBe(1);
     clock += 25_000;
-    service.hint(run(), 'drone', 'deaths', () => {}, () => true);
+    service.hint(
+      run(),
+      'drone',
+      'deaths',
+      () => {},
+      () => true,
+    );
     expect(calls.length).toBe(2);
   });
 
@@ -209,7 +297,13 @@ describe('DecoderService', () => {
     const { ask, calls } = fakeAsk();
     const service = new DecoderService({ ask, now: () => clock });
     const later: string[] = [];
-    const now = service.hint(run({ deaths: 3 }), 'drone', 'deaths', (t) => later.push(t), () => true);
+    const now = service.hint(
+      run({ deaths: 3 }),
+      'drone',
+      'deaths',
+      (t) => later.push(t),
+      () => true,
+    );
     expect(FALLBACK_HINTS.drone).toContain(now);
     calls[0]!.resolve({ lines: ['Flip before the drone turns.'] });
     await flush();
@@ -290,5 +384,50 @@ describe('hazardNear', () => {
     expect(hazardNear(level, 5, 1, 1)).toBe('spikes');
     expect(hazardNear(level, 10, 0, 1)).toBe('phase');
     expect(hazardNear(level, 1, 0, 1)).toBe('none');
+  });
+});
+
+describe('AI not configured', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('a disabled service never sends a request but still answers', () => {
+    const { ask, calls } = fakeAsk();
+    const service = new DecoderService({ ask, now: () => 0, enabled: false });
+    expect(
+      service.dialogue(
+        run({ deaths: 6 }),
+        () => {},
+        () => true,
+      ),
+    ).toEqual(FALLBACK_LINES.manyDeaths);
+    expect(
+      service.hint(
+        run(),
+        'beam',
+        'deaths',
+        () => {},
+        () => true,
+      ),
+    ).toBeTypeOf('string');
+    expect(calls.length).toBe(0);
+  });
+
+  it('counts as configured with a key, or with VITE_AI_ENABLED=true', () => {
+    vi.stubEnv('VITE_AI_API_KEY', '');
+    vi.stubEnv('VITE_AI_ENABLED', '');
+    expect(aiConfigured()).toBe(false);
+    vi.stubEnv('VITE_AI_ENABLED', 'true');
+    expect(aiConfigured()).toBe(true);
+    vi.stubEnv('VITE_AI_ENABLED', '');
+    vi.stubEnv('VITE_AI_API_KEY', 'local-test-key');
+    expect(aiConfigured()).toBe(true);
+  });
+
+  it('the status tracker reports disabled', () => {
+    aiStatus.reset();
+    aiStatus.disable();
+    expect(aiStatus.status).toBe('disabled');
   });
 });

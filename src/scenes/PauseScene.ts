@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '@/core/music';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
@@ -17,6 +18,8 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(data: { levelId?: string }): void {
+    music.setDucked(true);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => music.setDucked(false));
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
     // Draw above the HUD, which runs as its own scene.
@@ -53,11 +56,16 @@ export class PauseScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 456, 'ESC / P  resume    R  restart    A  assist    M  mute    Q  quit', {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: UI.text,
-      })
+      .text(
+        GAME.WIDTH / 2,
+        456,
+        'ESC / P  resume    R  restart    A  assist    M  mute    Q  quit',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: UI.text,
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 

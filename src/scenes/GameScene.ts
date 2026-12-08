@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '@/core/music';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { PHASE_COLORS, resolveTheme } from '@/config/theme';
@@ -10,7 +11,7 @@ import { hazardNear, parTimeFor } from '@/ai/hazards';
 import { DecoderNpc } from '@/entities/DecoderNpc';
 import { regionFor } from '@/systems/HintTracker';
 import { bus } from '@/core/EventBus';
-import { TEX } from '@/core/textures';
+import { redrawHero, TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
@@ -136,6 +137,7 @@ export class GameScene extends Phaser.Scene {
       blocks: this.level.phaseBlocks,
     });
     this.applyWorldPhase(this.phase.phase);
+    music.start(this.phase.phase);
 
     const spawn = checkpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
@@ -313,6 +315,8 @@ export class GameScene extends Phaser.Scene {
   /** Make the level, drones and anything phased agree on `phase`. */
   private applyWorldPhase(phase: Phase): void {
     this.level.applyPhase(phase);
+    redrawHero(this, phase);
+    music.setPhase(phase);
     for (const child of this.groups.drones.getChildren()) {
       (child as PacketDrone).applyPhase(phase);
     }
@@ -552,7 +556,9 @@ export class GameScene extends Phaser.Scene {
 
   private considerDeathHint(cause: HazardKind): void {
     if (!this.hintsEnabled) return;
-    const event = gameState.hints.recordDeath(regionFor(Math.floor(this.player.x / GAME.TILE_SIZE)));
+    const event = gameState.hints.recordDeath(
+      regionFor(Math.floor(this.player.x / GAME.TILE_SIZE)),
+    );
     if (!event) return;
     gameState.pendingHint = decoder.hint(
       this.snapshot(),

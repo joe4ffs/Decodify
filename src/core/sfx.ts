@@ -93,6 +93,11 @@ class Synth {
     return this.mute.muted;
   }
 
+  /** The audio graph, once unlocked by a key or click (for the music); null before. */
+  get output(): { ctx: AudioContext; master: GainNode } | null {
+    return this.ctx && this.master ? { ctx: this.ctx, master: this.master } : null;
+  }
+
   toggleMute(): boolean {
     const muted = this.mute.toggle();
     if (!muted) this.play('blip');

@@ -99,7 +99,7 @@ export interface GameEvents {
   'phase:denied': { phase: Phase };
   'tuning:changed': { key: string; value: number };
   /** The AI Decoder's reachability changed (shown in Pause and the HUD). */
-  'ai:status': { status: 'unknown' | 'online' | 'offline' };
+  'ai:status': { status: 'unknown' | 'online' | 'offline' | 'disabled' };
 }
 
 /**

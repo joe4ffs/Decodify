@@ -1,6 +1,6 @@
 import { bus } from '@/core/EventBus';
 
-export type AiStatus = 'unknown' | 'online' | 'offline';
+export type AiStatus = 'unknown' | 'online' | 'offline' | 'disabled';
 
 /**
  * Whether the AI gateway answered the last request with something usable.
@@ -21,6 +21,13 @@ class AiStatusTracker {
     bus.emit('ai:status', { status: next });
   }
 
+  /** No AI is configured: no request will ever be sent. */
+  disable(): void {
+    if (this.value === 'disabled') return;
+    this.value = 'disabled';
+    bus.emit('ai:status', { status: 'disabled' });
+  }
+
   /** Tests only. */
   reset(): void {
     this.value = 'unknown';
@@ -35,6 +42,8 @@ export function aiStatusLabel(status: AiStatus): string {
       return 'AI DECODER: ONLINE';
     case 'offline':
       return 'AI DECODER: OFFLINE (built-in lines)';
+    case 'disabled':
+      return 'AI DECODER: not configured (built-in lines)';
     default:
       return 'AI DECODER: connecting… (built-in lines)';
   }

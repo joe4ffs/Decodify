@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '@/core/music';
 import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { PHASE_COLORS, resolveTheme } from '@/config/theme';
@@ -84,6 +85,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    music.stop();
     createBackground(this, resolveTheme('network'), GAME.WIDTH);
     const centerX = GAME.WIDTH / 2;
 

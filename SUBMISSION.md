@@ -19,7 +19,8 @@ works fully offline with built-in lines.
   (lethal in only one phase).
 - A death counter and checkpoints instead of lives, with best time, fewest
   deaths and secrets saved per level.
-- Sound synthesized live, art drawn in code, Assist mode, mute with `M`, and
+- Sound effects and phase-reactive music synthesized live, art drawn in code,
+  a hero that glows in the current phase colour, Assist mode, mute with `M`, and
   `U` unlocks every level for judges.
 - AI bonus: the Decoder writes run-aware dialogue and hints, and shows its
   online/offline status. The game is fully playable with the gateway off.

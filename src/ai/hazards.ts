@@ -8,7 +8,8 @@ import type { HazardKind } from './fallbacks';
  * the real cause: beams, then drones, then spikes, then phase gaps.
  */
 export function hazardNear(level: LevelDef, tileX: number, tileY: number, radius = 6): HazardKind {
-  const near = (x: number, y: number) => Math.abs(x - tileX) <= radius && Math.abs(y - tileY) <= radius;
+  const near = (x: number, y: number) =>
+    Math.abs(x - tileX) <= radius && Math.abs(y - tileY) <= radius;
   const objects = level.objects ?? [];
 
   if (objects.some((o) => o.type === 'hazard.firewall' && near(o.x, o.y))) return 'beam';

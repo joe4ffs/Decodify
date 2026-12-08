@@ -1,11 +1,6 @@
-import { askJson } from './client';
+import { aiConfigured, askJson } from './client';
 import { aiStatus } from './status';
-import {
-  fallbackHint,
-  fallbackLines,
-  type HazardKind,
-  type Situation,
-} from './fallbacks';
+import { fallbackHint, fallbackLines, type HazardKind, type Situation } from './fallbacks';
 
 /**
  * The Decoder: an NPC whose dialogue and hints react to how the run is going.
@@ -90,7 +85,11 @@ export function dialoguePrompt(run: RunSnapshot, situation: Situation): string {
   });
 }
 
-export function hintPrompt(run: RunSnapshot, hazard: HazardKind, reason: 'deaths' | 'stalled'): string {
+export function hintPrompt(
+  run: RunSnapshot,
+  hazard: HazardKind,
+  reason: 'deaths' | 'stalled',
+): string {
   return JSON.stringify({
     task: 'The player is stuck. Give ONE concrete, actionable tip (1 line).',
     reason: reason === 'deaths' ? 'died 3+ times in the same area' : 'no progress for 45 seconds',
@@ -113,6 +112,8 @@ export interface DecoderOptions {
   minGapMs?: number;
   /** After a failed request (offline, timeout, junk), wait this long before trying again, ms. */
   offlineBackoffMs?: number;
+  /** When false, no request is ever sent and only built-in lines are used. Default true. */
+  enabled?: boolean;
 }
 
 /** Trim and normalise accepted lines (guard already enforced the hard limits). */
@@ -125,6 +126,7 @@ export class DecoderService {
   private readonly now: () => number;
   private readonly minGapMs: number;
   private readonly offlineBackoffMs: number;
+  private readonly enabled: boolean;
   private readonly cache = new Map<string, string[]>();
   private inFlight = false;
   /** No new request before this time (rate limit, or backoff after a failure). */
@@ -135,6 +137,7 @@ export class DecoderService {
     this.now = options.now ?? (() => Date.now());
     this.minGapMs = options.minGapMs ?? 6000;
     this.offlineBackoffMs = options.offlineBackoffMs ?? 30_000;
+    this.enabled = options.enabled ?? true;
   }
 
   /**
@@ -184,6 +187,7 @@ export class DecoderService {
 
   /** Fire-and-forget. At most one request in flight, and rate limited. */
   private request(key: string, prompt: string, onLines: (lines: string[]) => void): void {
+    if (!this.enabled) return;
     const now = this.now();
     if (this.inFlight || now < this.nextAllowedAt) return;
     this.inFlight = true;
@@ -212,4 +216,6 @@ export class DecoderService {
   }
 }
 
-export const decoder = new DecoderService();
+/** The game's Decoder. Without AI configuration it never touches the network. */
+export const decoder = new DecoderService({ enabled: aiConfigured() });
+if (!aiConfigured()) aiStatus.disable();

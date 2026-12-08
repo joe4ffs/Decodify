@@ -161,12 +161,20 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  /** Small proof-of-life for the AI Decoder: online, offline (fallback) or unknown. */
+  /** Small proof-of-life for the AI Decoder: online, offline, not configured, or unknown. */
   private setAi(status: AiStatus): void {
-    const label = { online: 'AI ● online', offline: 'AI ○ offline · built-in', unknown: 'AI ◌ …' }[
-      status
-    ];
-    const color = { online: '#7ef2d0', offline: '#8fa3bf', unknown: '#55657d' }[status];
+    const label = {
+      online: 'AI ● online',
+      offline: 'AI ○ offline · built-in',
+      unknown: 'AI ◌ …',
+      disabled: 'AI ○ built-in',
+    }[status];
+    const color = {
+      online: '#7ef2d0',
+      offline: '#8fa3bf',
+      unknown: '#55657d',
+      disabled: '#8fa3bf',
+    }[status];
     this.aiText.setText(label).setColor(color);
   }
 

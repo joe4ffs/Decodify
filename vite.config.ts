@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => {
     // Relative base keeps the build portable: Vercel, Netlify, GitHub Pages,
     // or even opening `dist/index.html` from disk all work.
     base: './',
+    // `npm run dev:mock` (vite --mode mock) talks to the keyless mock gateway
+    // from `npm run ai:mock`. Without a key or this flag the game sends no AI requests.
+    define: mode === 'mock' ? { 'import.meta.env.VITE_AI_ENABLED': JSON.stringify('true') } : {},
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

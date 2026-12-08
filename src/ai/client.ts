@@ -42,6 +42,15 @@ function env(key: string): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+/**
+ * Whether the AI is set up at all: an API key, or `VITE_AI_ENABLED=true` for a
+ * keyless gateway (such as `npm run dev:mock`). When it is not, callers should
+ * not send requests: a request to a missing gateway logs a console error.
+ */
+export function aiConfigured(): boolean {
+  return env('VITE_AI_API_KEY') !== undefined || env('VITE_AI_ENABLED') === 'true';
+}
+
 export function aiConfig(): AiConfig {
   return {
     baseUrl: env('VITE_AI_BASE_URL') ?? DEFAULT_BASE_URL,
