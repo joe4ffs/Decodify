@@ -1,129 +1,211 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: Corrupted Signal
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+> A 2D platformer where you don't jump around the level. You switch which
+> half of the level exists.
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+The network has been corrupted into two overlapping frequencies. Cyan
+**SIGNAL** blocks and magenta **NOISE** blocks share the same space, but only
+one set is solid at a time. Press **X** to flip between them, and a wall
+becomes an open doorway, or the floor under you disappears. Climb from the
+Boot Sector into the Corrupted Network, past firewalls and packet drones, with
+help from **the Decoder**, a stranded process that watches your run and hints
+when you're stuck. The Decoder can use a language model, and works fully
+without one.
 
-## Prerequisites and quickstart
+Built with Phaser 3 and TypeScript on the Decodify starter kit for Decode
+December.
 
-Install **Node 22.12+ LTS** before the hackathon starts (`node -v` to verify).
+---
+
+## Quick start
 
 ```bash
 npm install
-npm run dev
+npm run dev        # open the printed URL, press Enter twice
 ```
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, run `npm.cmd` (or use Command Prompt or Git Bash). Open the printed URL, press Enter twice, and play.
+Requires **Node 22.12+**. No API key, gateway or network connection is needed:
+the game is complete offline.
 
-## Keep the name
+**Judges:** on Level Select, press **`U`** to unlock every level, including
+all of World 2.
 
-The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
+---
 
 ## Controls
 
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Flip Cipher Phase (SIGNAL / NOISE) | `X` or `Shift` |
-| Mute / unmute sound (anywhere) | `M` |
-| Assist mode: slower firewalls (Pause menu) | `A` |
-| Pause | `Esc` or `P` |
-| Restart level | `R` |
-| Unlock all levels (Level Select) | `U` |
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
+| Action                                   | Keys                          |
+| :--------------------------------------- | :---------------------------- |
+| Move                                     | `A` / `D` or Left / Right     |
+| Jump                                     | `Space`, `W`, `Z` or Up       |
+| **Flip Cipher Phase (SIGNAL ⇄ NOISE)**   | **`X` or `Shift`**            |
+| Pause                                    | `Esc` or `P`                  |
+| Restart level                            | `R`                           |
+| Mute / unmute (anywhere)                 | `M`                           |
+| Assist mode: slower firewalls (in Pause) | `A`                           |
+| Unlock all levels (Level Select)         | `U`                           |
+| Tuning panel                             | `~` (backtick)                |
+| Erase saved progress                     | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls, including a ⇄ flip button.
 
-## Hackathon rules and judging
+---
 
-- **Time and cutoff:** 5 hours. The top 50 teams qualify for the Onsite Final.
-- **AI coding assistants:** Cursor, Copilot, Claude, Codex, and similar tools are allowed. Test and understand every change you submit.
-- **Originality rule:** Copying tutorial examples from [docs/CHALLENGES.md](docs/CHALLENGES.md) (`Bouncer`, `Gem`, `npc.keeper`) unchanged only meets the minimum `R3`/`R4` baseline. High Creativity scores require original mechanics, enemies, level design, or visual identity.
-- **Deliverables:** Your GitHub repository (or project folder), a **2 to 5 minute demo or explanatory video** showing your changes and gameplay, and a short change summary in your README (plus offline AI proof if you implement the AI track; a live URL is optional).
+## What we built
 
-### Scoring rubric (100% Base + Up to 15% Bonus)
+### Core mechanic: Cipher Phase
 
-| Criterion | Weight | What judges look for |
-| :--- | :---: | :--- |
-| Gameplay and Fun | 30% | Playable, readable, fair progression, enjoyable for a first-time player |
-| Technical Execution | 25% | Clean data-driven code, zero console errors, passes `npm run check` |
-| Creativity and Identity | 25% | Original mechanics, enemies, level ideas, art, or theme |
-| Craft and Polish | 20% | Controls, visual readability, juice, feedback, audio |
-| AI Integration (Optional Bonus) | Up to +15% | Runtime AI feature (dialogue, levels, cast) with graceful offline fallback |
+- Every phase tile is either **SIGNAL** (cyan) or **NOISE** (magenta). Only the
+  current phase is solid. The other phase is drawn as a faint outline, so you
+  can always see what a flip will do.
+- **You can't flip into a wall.** If a flip would trap you inside a block, it is
+  refused with a "denied" buzz and a red flash, and the cooldown is not used.
+- A 150 ms cooldown stops accidental double flips. Each flip has its own sound,
+  a screen tint, a camera punch and a ring effect.
 
-A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
+### Hazards that use the mechanic
 
-## What is in the box
+| Hazard            | How it works                                                                                                                                                    |
+| :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Firewall Beam** | Cycles off → amber warning → on. You can always see it coming. Timings are set per beam in level JSON.                                                          |
+| **Packet Drone**  | Patrols in one phase. It is solid and lethal only while the world is in that phase; in the other phase it is a harmless ghost. Flipping is how you get past it. |
+| Spikes, walkers   | Kept from the starter, re-skinned for the network theme.                                                                                                        |
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+### Fair difficulty: deaths, not lives
 
-## Project map
+There is no game over. A **death counter** and **checkpoint relays** replace the
+three hearts. You respawn at the last relay in the phase you had when you
+reached it, with a short grace period. The result screen shows time and deaths,
+and Level Select keeps your **best time**, **fewest deaths** and **secrets
+found**.
+
+### Levels
+
+| World                 | Level               | What it teaches                                                                                              |
+| :-------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------- |
+| 1 · Boot Sector       | 1-1 First Steps     | Movement and jumping (starter level, unchanged layout)                                                       |
+|                       | 1-2 The Toolkit     | Springs, moving platforms, enemies (starter level)                                                           |
+| 2 · Corrupted Network | **2-1 Handshake**   | Flipping, with no hazards: walls that become doors, floors that vanish                                       |
+|                       | **2-2 Packet Loss** | Firewall timing, then the first drone: flip to ghost it                                                      |
+|                       | **2-3 Root Access** | Everything at once: a drone corridor, then a vertical shaft climbed by flipping, and a hidden ✦ secret shard |
+
+Levels 1-1 through 2-3 play in order, with no gaps. Each World 2 level has
+checkpoints and a Decoder.
+
+### AI bonus: the Decoder
+
+The Decoder is an NPC in every World 2 level.
+
+- **Dialogue that reads your run.** What it says depends on whether you're
+  dying a lot, slow or fast against par, haven't tried flipping yet, or have
+  found every shard.
+- **Adaptive hints.** After 3 deaths, or 45 s without progress in the same
+  area, you get one `◆ DECODER` hint about the hazard nearest to you: firewall,
+  drone, phase blocks or spikes.
+- **Live status.** The HUD shows `AI ● online` or `AI ○ offline · built-in`.
+  The Pause screen says the same in words.
+
+**How it behaves offline.** Every line is shown immediately from authored or
+built-in text. A model reply can only replace that text later, and only if it
+passes a strict schema check (1 to 3 plain lines, at most 90 characters each).
+The game never waits for a reply:
+
+| Situation                  | Result                                                                                  |
+| :------------------------- | :-------------------------------------------------------------------------------------- |
+| No gateway / no key        | Plays and finishes normally; badge shows `offline · built-in`                           |
+| Slow model (tested at 8 s) | No pause in movement; the built-in line shows first, then the AI line if still relevant |
+| Junk or prose reply        | Rejected; the built-in line stays                                                       |
+| Restart during a request   | The late reply is discarded                                                             |
+| Repeated failures          | After a failure, it waits 30 s before trying again, so it never floods the network      |
+
+Details, prompts and setup: [docs/AI.md](docs/AI.md). To see the online path
+without a real model, run `npm run ai:mock` (a local fake gateway on `:3001`)
+next to `npm run dev`. Replies then start with `[mock]`.
+
+To use a real model, copy `.env.example` to `.env.local`, point
+`FREELLMAPI_URL` at FreeLLMAPI or any OpenAI-compatible `/v1` endpoint, and
+set the key and model. `.env.local` is git-ignored, and no keys are in `src/`.
+
+### Polish
+
+- **Look:** a new "Corrupted Network" theme with data rain, server racks with
+  blinking LEDs, scanlines and glitch text. The title, Level Select, Pause and
+  Result screens were all restyled.
+- **Sound:** all synthesized at runtime with WebAudio: flips, denied buzz, jump,
+  shard, secret, death, checkpoint, win and menu blips. Mute with `M`; the
+  choice is saved.
+- **Game feel:** a brief freeze on death, a glitch burst, a materialize effect
+  on respawn, and a camera punch on flip.
+- **Accessibility:** **Assist mode** (`A` in Pause) gives firewalls 1.5× longer
+  timings. It is saved between sessions.
+
+---
+
+## Technical notes
+
+- **Data-driven.** New object types (`hazard.firewall`, `enemy.drone`,
+  `checkpoint`, `shard.secret`, `npc.decoder`) are registered through the
+  starter's entity registry and placed from level JSON.
+  [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md) documents them. The engine was
+  extended, not rewritten.
+- **Validated levels.** `npm run validate` also checks phase tiles, the start
+  phase (no spawning inside a solid block) and each object's parameters. Unit
+  tests check that every level plays in order, that nothing is placed inside
+  terrain, and that checkpoints exist.
+- **Pure, tested logic.** Phase rules, beam timing, run state, saves (v2 with
+  v1 migration), the AI service and hint triggers are Phaser-free modules with
+  Vitest coverage: 102 unit tests, plus Playwright smoke tests.
+- **No console errors** in normal play.
+- Fixed a starter input bug: arrow keys and Space were swallowed before Phaser
+  saw them. They are now captured in the game config, which also keeps the
+  page from scrolling.
+
+### Project map (new and changed parts)
 
 ```text
 src/
-  main.ts                 Phaser config + scene list
-  types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
-  data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
-  ui/                     Button, TuningPanel, TouchControls
-  utils/                  math, level validation
-public/
-  assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
-scripts/
-  validate-levels.ts      level JSON validator
-  verify-submission.ts    one-command pre-submission check (npm run check)
-docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEVEL_FORMAT.md, TUNING.md, ASSETS.md, Decodify_Problem_Statement.pdf
+  ai/            client.ts, decoder.ts (service), fallbacks.ts, hazards.ts, status.ts
+  systems/       PhaseManager, beamTiming, GameState (deaths/checkpoints), HintTracker, SaveManager v2
+  entities/      FirewallBeam, PacketDrone, Checkpoint, DecoderNpc, Coin (+ SecretShard)
+  core/          sfx.ts (WebAudio synth), textures.ts (procedural art), background.ts
+  levels/world2/ 2-1 Handshake, 2-2 Packet Loss, 2-3 Root Access
+  utils/         phaseGeometry, objectRules, validateLevel
+scripts/mock-llm.ts   offline fake AI gateway (npm run ai:mock)
+tests/unit/           phase, decoder, levels, sfx, save, validator ...
 ```
 
-## Common tasks
+---
 
-| I want to... | Do this |
-| :--- | :--- |
-| Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Draw a 256x32 sheet and point `PLAYER_SPEC.texture` at it |
-| Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
-| Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
-| Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
-| Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
-| Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
-| Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
+## Scripts
 
-## Scripts and submission check
+| Command            | What it does                                                    |
+| :----------------- | :-------------------------------------------------------------- |
+| `npm run dev`      | Dev server with hot reload (and the `/llm` AI proxy)            |
+| `npm run check`    | Name check, secret scan, validate, typecheck, unit tests, build |
+| `npm run build`    | Type-check and build into `dist/`                               |
+| `npm run preview`  | Serve the production build                                      |
+| `npm test`         | Vitest unit tests                                               |
+| `npm run test:e2e` | Playwright smoke tests (`npx playwright install chromium` once) |
+| `npm run validate` | Validate every level JSON                                       |
+| `npm run ai:mock`  | Fake OpenAI-compatible gateway for demoing the Decoder online   |
 
-Run `npm run check` before submitting. It verifies that the `Decodify` name is intact, checks `src/` for hardcoded API keys, and runs `validate`, `typecheck`, `test`, and `build`.
+A static deploy of `dist/` works anywhere (`base: './'`). It has no AI proxy,
+so the Decoder runs on its built-in lines there.
 
-| Command | What it does |
-| :--- | :--- |
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run check` | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
-| `npm run build` | Type-check and build static files into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc --noEmit` |
-| `npm test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
-| `npm run validate` | Validate every level JSON |
-| `npm run format` | Run Prettier across the project |
+---
 
-## Deploying (optional)
+## Credits
 
-`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
+- **Engine:** [Phaser 3](https://phaser.io) (MIT), built on the Decodify
+  starter kit.
+- **Art:** all graphics are drawn in code at startup (`src/core/textures.ts`,
+  `src/core/background.ts`). No image files are loaded.
+- **Audio:** all sound is synthesized live with the Web Audio API
+  (`src/core/sfx.ts`). No audio files are used.
+- **Fonts:** system fonts only.
+- **AI (optional):** any OpenAI-compatible endpoint, for example
+  [FreeLLMAPI](https://freellmapi.co). None is required.
+- AI coding assistants were used during development; every change was tested
+  and reviewed.
 
-## Note for organizers and judges
-
-Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+Demo video script: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md).

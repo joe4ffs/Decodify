@@ -16,13 +16,13 @@ The model can only replace that text later, after its reply passes validation.
 
 ## What you see in game
 
-| Where                    | Behaviour                                                                                                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Decoder NPC (World 2)    | Floating cyan sprite. Talks on its own shortly after you arrive or respawn. Walk up to it to read its lines again.                                                                                      |
-| Run-aware dialogue       | Lines depend on the situation: `arrival`, `firstFlip` (you have not flipped phase yet), `manyDeaths` (4 or more), `slow` (over 1.5× par time), `fast`, `allShards` (every secret shard found).        |
-| Adaptive hints           | After **3 deaths** or **45 s without progress** in the same 12-tile region, a `◆ DECODER` hint appears. The hint covers the hazard nearest to you: firewall beam, packet drone, phase blocks or spikes. |
-| Each hint fires once     | A given region and reason gets one hint per attempt, so the Decoder never nags.                                                                                                                         |
-| HUD status badge         | Top right: `AI ● online`, `AI ○ offline · built-in` or `AI ◌ …` (not tried yet). The Pause screen shows the same status in words.                                                                       |
+| Where                 | Behaviour                                                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Decoder NPC (World 2) | Floating cyan sprite. Talks on its own shortly after you arrive or respawn. Walk up to it to read its lines again.                                                                                                                   |
+| Run-aware dialogue    | Lines depend on the situation: `arrival`, `firstFlip` (you have not flipped phase yet), `manyDeaths` (4 or more), `slow` (over 1.5× par time), `fast`, `allShards` (every secret shard found).                                       |
+| Adaptive hints        | After **3 deaths** or **45 s without progress** in the same 12-tile region, a `◆ DECODER` hint appears. The hint covers the hazard nearest to you: firewall beam, packet drone, phase blocks or spikes.                              |
+| Each hint fires once  | A given region and reason gets one hint per attempt, so the Decoder never nags.                                                                                                                                                      |
+| HUD status badge      | Top right: `AI ● online`, `AI ○ offline · built-in` or `AI ◌ …` (not tried yet). It shows the result of the most recent request, so a line served from the cache doesn't change it. The Pause screen shows the same status in words. |
 
 Hints only appear in levels that contain a Decoder. The World 1 tutorial levels
 are entirely hand-authored.
@@ -31,15 +31,15 @@ are entirely hand-authored.
 
 ## How it works
 
-| File                           | Role                                                                                                                                                           |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/ai/client.ts`             | `askJson` for any OpenAI-compatible `/v1` endpoint. Returns `null` on timeout (25 s), a network error, a non-2xx status or bad JSON. It never throws.          |
-| `src/ai/decoder.ts`            | `DecoderService`: prompts, the reply schema guard, situation choice, cache, rate limit and offline backoff.                                                  |
-| `src/ai/fallbacks.ts`          | Built-in lines for every situation and every hazard kind.                                                                                                     |
-| `src/ai/hazards.ts`            | `hazardNear` (what kills you here?) and `parTimeFor` (level width × 400 ms).                                                                                  |
-| `src/ai/status.ts`             | Online/offline status shown on the HUD and the Pause screen.                                                                                                  |
-| `src/systems/HintTracker.ts`   | Counts deaths and stalls per region and decides when a hint is due.                                                                                           |
-| `src/entities/DecoderNpc.ts`   | The NPC, with authored lines from the level JSON (`npc.decoder`).                                                                                             |
+| File                         | Role                                                                                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/ai/client.ts`           | `askJson` for any OpenAI-compatible `/v1` endpoint. Returns `null` on timeout (25 s), a network error, a non-2xx status or bad JSON. It never throws. |
+| `src/ai/decoder.ts`          | `DecoderService`: prompts, the reply schema guard, situation choice, cache, rate limit and offline backoff.                                           |
+| `src/ai/fallbacks.ts`        | Built-in lines for every situation and every hazard kind.                                                                                             |
+| `src/ai/hazards.ts`          | `hazardNear` (what kills you here?) and `parTimeFor` (level width × 400 ms).                                                                          |
+| `src/ai/status.ts`           | Online/offline status shown on the HUD and the Pause screen.                                                                                          |
+| `src/systems/HintTracker.ts` | Counts deaths and stalls per region and decides when a hint is due.                                                                                   |
+| `src/entities/DecoderNpc.ts` | The NPC, with authored lines from the level JSON (`npc.decoder`).                                                                                     |
 
 The request flow for every dialogue line and hint:
 
@@ -64,18 +64,18 @@ phase flips, shards found and the nearest hazard. No personal data is sent.
 
 All of these cases were checked in a browser against the production build.
 
-| Failure                       | What happens                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| No gateway running            | The game plays normally. The Decoder uses authored and built-in lines, and the HUD shows `AI ○ offline · built-in`.      |
-| Gateway is slow (8 s tested)  | Movement never pauses. The built-in line shows first, and the AI line replaces it when it arrives, if still relevant.   |
-| Request times out             | The client gives up after 25 s and the fallback stays.                                                                   |
-| Model returns prose or junk   | The schema guard rejects it and the fallback stays.                                                                      |
-| Player restarts mid-request   | The late reply is discarded.                                                                                              |
-| Repeated failures             | After a failure, the service waits 30 s before asking again, so an offline gateway costs one request, not a stream of them. |
-| API key missing or wrong      | The gateway returns an error, the client returns `null`, and the fallback stays.                                          |
+| Failure                      | What happens                                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| No gateway running           | The game plays normally. The Decoder uses authored and built-in lines, and the HUD shows `AI ○ offline · built-in`.         |
+| Gateway is slow (8 s tested) | Movement never pauses. The built-in line shows first, and the AI line replaces it when it arrives, if still relevant.       |
+| Request times out            | The client gives up after 25 s and the fallback stays.                                                                      |
+| Model returns prose or junk  | The schema guard rejects it and the fallback stays.                                                                         |
+| Player restarts mid-request  | The late reply is discarded.                                                                                                |
+| Repeated failures            | After a failure, the service waits 30 s before asking again, so an offline gateway costs one request, not a stream of them. |
+| API key missing or wrong     | The gateway returns an error, the client returns `null`, and the fallback stays.                                            |
 
 **To demo the failure path:** start `npm run dev` with no gateway, open
-*Corrupted Network → Handshake*, and watch the badge show `offline · built-in`
+_Corrupted Network → Handshake_, and watch the badge show `offline · built-in`
 while the Decoder still talks and hints.
 
 ---
