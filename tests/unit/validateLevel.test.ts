@@ -103,4 +103,44 @@ describe('validateLevel', () => {
       expect(errors.join('\n')).toContain('`startPhase`');
     });
   });
+
+  describe('Corrupted Signal objects', () => {
+    const withObject = (object: Record<string, unknown>) =>
+      level({ objects: [{ type: 'goal', x: 3, y: 2 }, object] });
+    const errorsFor = (object: Record<string, unknown>) =>
+      validateLevel(withObject(object)).errors.join('\n');
+
+    it('accepts well-formed beams, drones and checkpoints', () => {
+      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, dir: 'v', length: 2 })).toBe('');
+      expect(errorsFor({ type: 'enemy.drone', x: 2, y: 1, phase: 'noise', dx: 1 })).toBe('');
+      expect(errorsFor({ type: 'checkpoint', x: 2, y: 2 })).toBe('');
+    });
+
+    it('rejects bad firewall timing and shape', () => {
+      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, dir: 'diagonal' })).toContain('`dir`');
+      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, length: 0 })).toContain('`length`');
+      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, onMs: 10 })).toContain('`onMs`');
+      expect(
+        errorsFor({ type: 'hazard.firewall', x: 1, y: 1, offMs: 500, warnMs: 900 }),
+      ).toContain('`warnMs`');
+    });
+
+    it('requires a valid phase on drones', () => {
+      expect(errorsFor({ type: 'enemy.drone', x: 1, y: 1 })).toContain('`phase`');
+      expect(errorsFor({ type: 'enemy.drone', x: 1, y: 1, phase: 'static' })).toContain('`phase`');
+    });
+
+    it('rejects a checkpoint inside a wall or phase block', () => {
+      expect(errorsFor({ type: 'checkpoint', x: 0, y: 0 })).toContain('empty tile');
+      const phased = level({
+        legend: { '#': 'solid', A: 'signal' },
+        map: ['#####', '#..A#', '#...#', '#####'],
+        objects: [
+          { type: 'goal', x: 2, y: 2 },
+          { type: 'checkpoint', x: 3, y: 1 },
+        ],
+      });
+      expect(validateLevel(phased).errors.join('\n')).toContain('"signal"');
+    });
+  });
 });

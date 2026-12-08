@@ -1,4 +1,5 @@
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
+import { OBJECT_RULES } from './objectRules';
 import type { LevelDef, Phase, SpawnSpec, TileKind } from '../types';
 
 export interface ValidationResult {
@@ -142,6 +143,12 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
+      const rule = OBJECT_RULES[object.type];
+      if (rule) {
+        for (const message of rule(object, level as LevelDef)) {
+          fail(`objects[${index}] (${object.type}) ${message}`);
+        }
+      }
     });
 
     if (goals.length === 0) {

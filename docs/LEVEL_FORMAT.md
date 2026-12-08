@@ -169,6 +169,31 @@ passed through untouched — that is how each type gets its own options.
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
 
+### Corrupted Signal types
+
+| Type              | Extra fields | Behaviour |
+| ----------------- | ------------ | --------- |
+| `checkpoint`      | —            | Relay node. Touch it to respawn here after a death, in the phase you had when you touched it. Place it on an **empty** tile just above the floor (validated). |
+| `hazard.firewall` | `dir`, `length`, `onMs`, `offMs`, `warnMs`, `offsetMs` | Timed beam, deadly in both phases. Fires right (`"h"`) or down (`"v"`) from its tile for `length` tiles. Cycle: off, then flickering amber warning for the last `warnMs` of the off window, then on for `onMs`. Use `offsetMs` to ripple a row of beams. |
+| `enemy.drone`     | `phase` (required), `dx`, `dy`, `speed` | Packet Drone. Exists only in its `phase`: deadly there, a passable ghost in the other. Flies a fixed back-and-forth path and never collides with terrain. |
+
+```json
+{ "type": "checkpoint", "x": 31, "y": 14 },
+{ "type": "hazard.firewall", "x": 37, "y": 10, "dir": "v", "length": 5,
+  "onMs": 900, "offMs": 1500, "warnMs": 500, "offsetMs": 600 },
+{ "type": "enemy.drone", "x": 65, "y": 14, "phase": "signal", "dx": 6, "speed": 110 }
+```
+
+Defaults: firewall `dir: "h"`, `length: 3`, `onMs: 1200`, `offMs: 1600`,
+`warnMs: 500`; windows shorter than 100 ms are clamped. Drone `speed: 90`.
+
+**Deaths and respawns.** There are no lives. A death adds to the death counter
+and restarts the scene at the last checkpoint (or `playerStart`). Timed beams
+restart their cycle on every respawn, so a section always plays the same way.
+For 700 ms after a respawn, beams and drones ignore the player. `R` is a fresh
+attempt: timer, deaths and checkpoint reset. Shards collected before a death
+stay collected.
+
 Example with options:
 
 ```json
@@ -220,6 +245,9 @@ It checks every JSON file under `src/levels/`, except files beginning with `_`
 - `playerStart` outside the map or inside a solid tile
 - `playerStart` inside a phase block that is solid in `startPhase`
 - `startPhase` that is not `"signal"` or `"noise"`
+- `hazard.firewall` with a bad `dir`, `length`, or timing (`warnMs` longer than `offMs`)
+- `enemy.drone` without a valid `phase`
+- `checkpoint` placed inside a solid, spike, or phase tile
 - objects without `type`/`x`/`y`
 - no `goal` object
 - duplicate level ids across files

@@ -13,9 +13,12 @@ export class Coin extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   collected = false;
+  /** Stable id (spawn position) so a respawned level knows it was taken. */
+  readonly id: string;
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, TEX.coin);
+    this.id = Coin.idFor(x, y);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -37,6 +40,11 @@ export class Coin extends Phaser.Physics.Arcade.Image {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+  }
+
+  /** Stable id for a coin spawned at this pixel position. */
+  static idFor(x: number, y: number): string {
+    return `coin:${x},${y}`;
   }
 
   collect(): boolean {

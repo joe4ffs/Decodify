@@ -6,7 +6,10 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
+import type { FirewallBeam } from '@/entities/FirewallBeam';
+import type { PacketDrone } from '@/entities/PacketDrone';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
@@ -19,7 +22,12 @@ import { LevelManager } from '@/systems/LevelManager';
 import { PhaseManager } from '@/systems/PhaseManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
-import type { LevelDef, RunResult } from '@/types';
+import type { LevelDef, Phase, RunResult } from '@/types';
+
+/** How long after a respawn beams and drones ignore the player, ms. */
+const RESPAWN_GRACE_MS = 700;
+/** Death animation before the respawn, ms. */
+const RESPAWN_DELAY_MS = 650;
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -28,10 +36,15 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
+  beams: Phaser.Physics.Arcade.StaticGroup;
+  drones: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
   levelId?: string;
+  /** True when restarting after a death: keep timer, deaths, checkpoint. */
+  respawn?: boolean;
 }
 
 /**
@@ -48,6 +61,11 @@ export class GameScene extends Phaser.Scene {
   levelDef!: LevelDef;
   /** Cipher Phase state for this run of the level. Rebuilt on every restart. */
   phase!: PhaseManager;
+  /**
+   * Ms of unpaused play since this scene (re)started. Timed hazards run on it,
+   * so every respawn replays the same, learnable pattern.
+   */
+  levelClock = 0;
 
   private finished = false;
   private dying = false;
@@ -71,7 +89,9 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    this.levelClock = 0;
+    const respawn = Boolean(data.respawn) && gameState.currentLevelId === def.id;
+    if (!respawn) gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
@@ -86,32 +106,38 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      checkpoints: this.physics.add.staticGroup(),
+      beams: this.physics.add.staticGroup({ runChildUpdate: true }),
+      drones: this.physics.add.group({ allowGravity: false }),
     };
 
     this.level = new LevelManager(this, def);
     this.level.build();
 
+    // Respawn exactly as the player left the checkpoint, phase included.
+    const checkpoint = gameState.checkpoint;
     this.phase = new PhaseManager({
-      initial: def.startPhase ?? 'signal',
+      initial: checkpoint?.phase ?? def.startPhase ?? 'signal',
       blocks: this.level.phaseBlocks,
     });
-    this.level.applyPhase(this.phase.phase);
+    this.applyWorldPhase(this.phase.phase);
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    const spawn = checkpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    if (respawn) this.player.grantGrace(this.time.now, RESPAWN_GRACE_MS);
 
     this.setupCamera();
     this.setupCollisions();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
-    this.scene.launch(SCENES.HUD, { levelId: def.id, phase: this.phase.phase });
+    this.scene.launch(SCENES.HUD, { levelId: def.id, phase: this.phase.phase, respawn });
     this.scene.bringToTop(SCENES.HUD);
 
     bus.emit('level:started', {
       levelId: def.id,
       name: def.name,
       hint: def.hint,
-      lives: gameState.lives,
+      deaths: gameState.deaths,
       coins: gameState.coins,
       score: gameState.score,
     });
@@ -132,6 +158,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     if (this.finished || this.dying) return;
+
+    this.levelClock += delta;
+    gameState.tick(delta);
 
     this.handleFlip(time);
     this.player.update(time, delta);
@@ -178,6 +207,25 @@ export class GameScene extends Phaser.Scene {
       this.handleSpring(object as Spring);
     });
 
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      this.handleCheckpoint(object as Checkpoint);
+    });
+
+    // Timed and phased hazards only count while live, and never during respawn grace.
+    this.physics.add.overlap(
+      this.player,
+      this.groups.beams,
+      () => this.killPlayer(),
+      (_p, object) => (object as FirewallBeam).lethal && !this.inGrace(),
+    );
+
+    this.physics.add.overlap(
+      this.player,
+      this.groups.drones,
+      () => this.killPlayer(),
+      (_p, object) => (object as PacketDrone).isLethal(this.phase.phase) && !this.inGrace(),
+    );
+
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
     });
@@ -218,7 +266,7 @@ export class GameScene extends Phaser.Scene {
     if (result === 'flipped') {
       const phase = this.phase.phase;
       const color = PHASE_COLORS[phase].hex;
-      this.level.applyPhase(phase);
+      this.applyWorldPhase(phase);
       bus.emit('phase:changed', { phase });
       this.cameras.main.flash(90, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, true);
       this.burst(this.player.x, this.player.y, color, 8);
@@ -230,9 +278,35 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Make the level, drones and anything phased agree on `phase`. */
+  private applyWorldPhase(phase: Phase): void {
+    this.level.applyPhase(phase);
+    for (const child of this.groups.drones.getChildren()) {
+      (child as PacketDrone).applyPhase(phase);
+    }
+  }
+
+  private inGrace(): boolean {
+    return this.player.isInvulnerable(this.time.now);
+  }
+
+  private handleCheckpoint(checkpoint: Checkpoint): void {
+    const isNew = gameState.setCheckpoint({
+      id: checkpoint.id,
+      x: checkpoint.spawnX,
+      y: checkpoint.spawnY,
+      phase: this.phase.phase,
+    });
+    if (!isNew) return;
+    checkpoint.light();
+    this.burst(checkpoint.x, checkpoint.y - 36, 0x7ef2d0, 12);
+    bus.emit('checkpoint:reached', { x: checkpoint.spawnX, y: checkpoint.spawnY });
+    bus.emit('toast', { text: 'Relay synced. You will respawn here.' });
+  }
+
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
-    gameState.addCoin();
+    gameState.collect(coin.id);
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -251,9 +325,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    // One hit is a death: you respawn at the last relay, no lives to lose.
+    if (this.inGrace()) return;
+    this.killPlayer();
   }
 
   private handleSpring(spring: Spring): void {
@@ -272,18 +346,13 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
-    const alive = gameState.loseLife();
+    gameState.addDeath();
     this.cameras.main.shake(140, 0.009);
+    this.burst(this.player.x, this.player.y, 0xff4d6d, 10);
 
-    this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
-      else this.gameOver();
+    this.time.delayedCall(RESPAWN_DELAY_MS, () => {
+      this.scene.restart({ levelId: this.levelDef.id, respawn: true });
     });
-  }
-
-  private gameOver(): void {
-    if (this.finished) return;
-    this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
   private completeLevel(): void {
@@ -293,41 +362,29 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
-    save.recordBest(this.levelDef.id, {
+    const result: RunResult = {
+      levelId: this.levelDef.id,
       coins: gameState.levelCoins,
       score: gameState.score,
-    });
+      deaths: gameState.deaths,
+      timeMs: Math.round(gameState.elapsedMs),
+    };
+    gameState.completeLevel();
+
+    save.recordBest(this.levelDef.id, { coins: result.coins, score: result.score });
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
 
-    bus.emit('level:complete', {
-      levelId: this.levelDef.id,
-      coins: gameState.levelCoins,
-      score: gameState.score,
-      lives: gameState.lives,
-    });
+    bus.emit('level:complete', result);
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
 
-    this.time.delayedCall(550, () => this.finishRun('complete'));
-  }
-
-  private finishRun(outcome: RunResult['outcome']): void {
-    if (this.finished && outcome === 'gameover') return;
-    this.finished = true;
-
-    const result: RunResult = {
-      outcome,
-      levelId: this.levelDef.id,
-      coins: gameState.coins,
-      score: gameState.score,
-      lives: outcome === 'gameover' ? 0 : gameState.lives,
-    };
-
-    this.scene.stop(SCENES.HUD);
-    this.scene.start(SCENES.RESULT, result);
+    this.time.delayedCall(550, () => {
+      this.scene.stop(SCENES.HUD);
+      this.scene.start(SCENES.RESULT, result);
+    });
   }
 
   private pauseGame(): void {

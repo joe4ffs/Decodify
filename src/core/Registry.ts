@@ -14,7 +14,11 @@ import type { SpawnSpec } from '@/types';
  *
  * No loader changes, no switch statements. See src/content/index.ts.
  */
-export type EntityFactory = (scene: GameScene, spec: SpawnSpec) => Phaser.GameObjects.GameObject;
+/** Return `null` to skip spawning (for example, a pickup already collected). */
+export type EntityFactory = (
+  scene: GameScene,
+  spec: SpawnSpec,
+) => Phaser.GameObjects.GameObject | null;
 
 const factories = new Map<string, EntityFactory>();
 

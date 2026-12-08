@@ -58,6 +58,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.facing;
   }
 
+  /** Respawn grace: hazards that respect invulnerability ignore the player until `time + ms`. */
+  grantGrace(time: number, ms: number): void {
+    this.invulnUntil = Math.max(this.invulnUntil, time + ms);
+  }
+
   isInvulnerable(time: number): boolean {
     return time < this.invulnUntil;
   }

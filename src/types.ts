@@ -76,18 +76,19 @@ export interface Theme {
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
   'coins:changed': { coins: number };
-  'lives:changed': { lives: number };
+  'deaths:changed': { deaths: number };
   'score:changed': { score: number };
   'level:started': {
     levelId: string;
     name: string;
     hint?: string;
-    lives: number;
+    deaths: number;
     coins: number;
     score: number;
   };
-  'level:complete': { levelId: string; coins: number; score: number; lives: number };
-  'game:over': { levelId: string; coins: number; score: number };
+  'level:complete': RunResult;
+  /** The player touched a new checkpoint relay. */
+  'checkpoint:reached': { x: number; y: number };
   toast: { text: string };
   'phase:changed': { phase: Phase };
   /** A flip was refused because a block would have materialised inside the player. */
@@ -95,11 +96,16 @@ export interface GameEvents {
   'tuning:changed': { key: string; value: number };
 }
 
-/** Result handed to the ResultScene. */
+/**
+ * Result handed to the ResultScene. There is no game over: deaths are counted
+ * and the player respawns at the last checkpoint.
+ */
 export interface RunResult {
-  outcome: 'complete' | 'gameover';
   levelId: string;
+  /** Coins (data shards) collected in this level. */
   coins: number;
+  /** Run score after this level. */
   score: number;
-  lives: number;
+  deaths: number;
+  timeMs: number;
 }

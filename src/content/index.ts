@@ -4,6 +4,11 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { Checkpoint } from '@/entities/Checkpoint';
+import { FirewallBeam } from '@/entities/FirewallBeam';
+import { PacketDrone } from '@/entities/PacketDrone';
+import { beamTiming } from '@/systems/beamTiming';
+import { gameState } from '@/systems/GameState';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -21,7 +26,10 @@ import { Walker } from '@/entities/enemies/Walker';
 
 /* ------------------------------------------------------------ built-ins */
 
-registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+// Pickups already collected this attempt stay gone after a respawn.
+registerEntity('coin', (scene, spec) =>
+  gameState.hasCollected(Coin.idFor(spec.x, spec.y)) ? null : new Coin(scene, spec.x, spec.y),
+);
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
@@ -46,6 +54,27 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+/* Corrupted Signal: see docs/LEVEL_FORMAT.md for every field. */
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+registerEntity('hazard.firewall', (scene, spec) => {
+  return new FirewallBeam(scene, spec.x, spec.y, {
+    dir: spec.dir === 'v' ? 'v' : 'h',
+    length: Number(spec.length ?? 3),
+    timing: beamTiming(spec),
+  });
+});
+
+registerEntity('enemy.drone', (scene, spec) => {
+  return new PacketDrone(scene, spec.x, spec.y, {
+    phase: spec.phase === 'noise' ? 'noise' : 'signal',
+    dx: Number(spec.dx ?? 0),
+    dy: Number(spec.dy ?? 0),
+    speed: Number(spec.speed ?? 90),
+  });
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

@@ -88,13 +88,17 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
     const scene = game.scene.getScene('Result');
     const save = JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null');
     return {
-      outcome: scene?.result?.outcome ?? null,
+      levelId: scene?.result?.levelId ?? null,
+      deaths: scene?.result?.deaths ?? null,
+      timeMs: scene?.result?.timeMs ?? null,
       unlocked: save?.unlocked ?? [],
       best: save?.best ?? {},
     };
   });
 
-  expect(result.outcome).toBe('complete');
+  expect(result.levelId).toBe('1-1');
+  expect(result.deaths).toBe(0);
+  expect(result.timeMs).toBeGreaterThan(0);
   expect(result.unlocked).toContain('1-2');
   expect(result.best['1-1']).toBeTruthy();
 

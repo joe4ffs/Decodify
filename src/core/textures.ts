@@ -32,6 +32,10 @@ export const TEX = {
   phaseSignalOff: 'phase-signal-off',
   phaseNoiseOn: 'phase-noise-on',
   phaseNoiseOff: 'phase-noise-off',
+  relayOff: 'relay-off',
+  relayOn: 'relay-on',
+  drone: 'drone',
+  beamNode: 'beam-node',
 } as const;
 
 /** Texture key for a phase block, solid (`on`) or materialising outline (`off`). */
@@ -480,7 +484,80 @@ function drawPhaseOff(ctx: Ctx, color: string): void {
   ctx.globalAlpha = 1;
 }
 
+/* ------------------------------------------------------ Corrupted Signal */
+
+/** Checkpoint relay: a little antenna mast. `on` lights the beacon. */
+function drawRelay(ctx: Ctx, on: boolean): void {
+  ctx.clearRect(0, 0, 32, 48);
+  const glow = on ? '#7ef2d0' : '#4b5a6e';
+  // base
+  ctx.fillStyle = '#1b2433';
+  rounded(ctx, 6, 40, 20, 8, 2);
+  ctx.fill();
+  ctx.fillStyle = glow;
+  ctx.fillRect(9, 43, 14, 2);
+  // mast
+  ctx.fillStyle = '#9fb4cc';
+  ctx.fillRect(15, 14, 2, 26);
+  ctx.fillRect(11, 26, 10, 2);
+  ctx.fillRect(12, 20, 8, 2);
+  // beacon
+  if (on) {
+    ctx.fillStyle = 'rgba(126, 242, 208, 0.25)';
+    circle(ctx, 16, 10, 9);
+    ctx.fill();
+  }
+  ctx.fillStyle = glow;
+  circle(ctx, 16, 10, 5);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.fillRect(14, 7, 2, 2);
+}
+
+/** Packet Drone: a white data diamond with an eye; tinted per phase in code. */
+function drawDrone(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(16, 2);
+  ctx.lineTo(30, 16);
+  ctx.lineTo(16, 30);
+  ctx.lineTo(2, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.moveTo(16, 8);
+  ctx.lineTo(24, 16);
+  ctx.lineTo(16, 24);
+  ctx.lineTo(8, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(12, 13, 8, 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(16, 14, 3, 3);
+}
+
+/** Firewall emitter node at each end of a beam. */
+function drawBeamNode(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 16, 16);
+  ctx.fillStyle = '#2a1a1f';
+  rounded(ctx, 1, 1, 14, 14, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#ff6a3d';
+  ctx.lineWidth = 2;
+  rounded(ctx, 2, 2, 12, 12, 3);
+  ctx.stroke();
+  ctx.fillStyle = '#ffb000';
+  ctx.fillRect(6, 6, 4, 4);
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
+  makeCanvas(scene, TEX.relayOff, 32, 48, (ctx) => drawRelay(ctx, false));
+  makeCanvas(scene, TEX.relayOn, 32, 48, (ctx) => drawRelay(ctx, true));
+  makeCanvas(scene, TEX.drone, 32, 32, drawDrone);
+  makeCanvas(scene, TEX.beamNode, 16, 16, drawBeamNode);
   const sig = PHASE_COLORS.signal;
   const noi = PHASE_COLORS.noise;
   makeCanvas(scene, TEX.phaseSignalOn, 32, 32, (ctx) => drawPhaseOn(ctx, sig.css, sig.dim));

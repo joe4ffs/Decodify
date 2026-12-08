@@ -6,6 +6,7 @@ import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import { formatTime } from '@/utils/math';
 import type { Phase } from '@/types';
 
 /**
@@ -17,7 +18,8 @@ import type { Phase } from '@/types';
 export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
-  private livesText!: Phaser.GameObjects.Text;
+  private deathsText!: Phaser.GameObjects.Text;
+  private timerText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private phaseText!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
@@ -28,7 +30,7 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string; phase?: Phase }): void {
+  create(data: { levelId?: string; phase?: Phase; respawn?: boolean }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
@@ -60,8 +62,13 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setShadow(0, 2, '#00000088', 3);
 
-    this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+    this.timerText = this.add
+      .text(250, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#7ef2d0' })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.deathsText = this.add
+      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.MONO, fontSize: '16px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -107,13 +114,14 @@ export class HudScene extends Phaser.Scene {
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
-      bus.on('lives:changed', () => this.refreshStats()),
+      bus.on('deaths:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
       bus.on('phase:changed', ({ phase }) => this.setPhase(phase, true)),
       bus.on('phase:denied', () => this.denyPulse()),
     );
 
-    if (level?.hint) {
+    // The hint is for arriving, not for every respawn.
+    if (level?.hint && !data.respawn) {
       this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
     }
 
@@ -155,9 +163,11 @@ export class HudScene extends Phaser.Scene {
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
-    const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-    this.livesText.setText(filled + empty);
+    this.deathsText.setText(`✖ ${gameState.deaths}`);
+  }
+
+  override update(): void {
+    this.timerText.setText(formatTime(gameState.elapsedMs));
   }
 
   private showToast(text: string): void {
