@@ -9,6 +9,7 @@ import { FirewallBeam } from '@/entities/FirewallBeam';
 import { PacketDrone } from '@/entities/PacketDrone';
 import { beamTiming } from '@/systems/beamTiming';
 import { gameState } from '@/systems/GameState';
+import { save } from '@/systems/SaveManager';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -69,7 +70,8 @@ registerEntity('hazard.firewall', (scene, spec) => {
   return new FirewallBeam(scene, spec.x, spec.y, {
     dir: spec.dir === 'v' ? 'v' : 'h',
     length: Number(spec.length ?? 3),
-    timing: beamTiming(spec),
+    // Assist mode (Pause menu) keeps beams off and warning 1.5x longer.
+    timing: beamTiming(spec, save.settings.assist ? 1.5 : 1),
   });
 });
 

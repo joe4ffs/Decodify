@@ -36,9 +36,11 @@ class InputManager {
     window.addEventListener('blur', this.onBlur);
   }
 
+  // No preventDefault here: Phaser ignores default-prevented key events, so
+  // doing it would break every scene key handler (menus, pause, flip). Page
+  // scrolling is prevented by Phaser's keyboard `capture` list in main.ts.
   private onKeyDown = (event: KeyboardEvent): void => {
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
@@ -47,10 +49,7 @@ class InputManager {
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
-    if (CAPTURED.has(event.code)) {
-      event.preventDefault();
-      this.held.delete(event.code);
-    }
+    if (CAPTURED.has(event.code)) this.held.delete(event.code);
   };
 
   private onBlur = (): void => {

@@ -112,4 +112,10 @@ export interface RunResult {
   score: number;
   deaths: number;
   timeMs: number;
+  /** Secret shards found in this clear, and how many the level hides. */
+  secrets: number;
+  secretsTotal: number;
+  /** Set by the save system when this clear beat the stored best. */
+  newBestTime: boolean;
+  newFewestDeaths: boolean;
 }

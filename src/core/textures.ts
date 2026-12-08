@@ -211,25 +211,30 @@ function drawPlatform(ctx: Ctx): void {
 
 /* ------------------------------------------------------------------- items */
 
+/** A data shard (the collectible): a small teal crystal with a bright facet. */
 function drawCoin(ctx: Ctx): void {
   ctx.clearRect(0, 0, 24, 24);
-  circle(ctx, 12, 12, 10);
-  ctx.fillStyle = '#c98a12';
+  ctx.fillStyle = 'rgba(126, 242, 208, 0.25)';
+  circle(ctx, 12, 12, 11);
   ctx.fill();
-  circle(ctx, 12, 12, 8);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  circle(ctx, 12, 12, 5);
-  ctx.fillStyle = '#f2b632';
-  ctx.fill();
-  ctx.fillStyle = '#fff3c4';
+  ctx.fillStyle = '#1aa88f';
   ctx.beginPath();
-  ctx.arc(9, 8, 3, Math.PI * 0.9, Math.PI * 1.7);
-  ctx.strokeStyle = '#fff3c4';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = '#b8790a';
-  ctx.fillRect(11, 7, 2, 10);
+  ctx.moveTo(12, 2);
+  ctx.lineTo(19, 10);
+  ctx.lineTo(12, 22);
+  ctx.lineTo(5, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#7ef2d0';
+  ctx.beginPath();
+  ctx.moveTo(12, 2);
+  ctx.lineTo(19, 10);
+  ctx.lineTo(12, 12);
+  ctx.lineTo(5, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#eafffa';
+  ctx.fillRect(10, 5, 2, 4);
 }
 
 function drawGoal(ctx: Ctx): void {

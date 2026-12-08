@@ -3,6 +3,7 @@ import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { PHASE_COLORS, resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
+import { sfx } from '@/core/sfx';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
@@ -28,6 +29,8 @@ import type { LevelDef, Phase, RunResult } from '@/types';
 const RESPAWN_GRACE_MS = 700;
 /** Death animation before the respawn, ms. */
 const RESPAWN_DELAY_MS = 650;
+/** Freeze-frame on death so the hit reads, ms. */
+const HITSTOP_MS = 70;
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -95,6 +98,8 @@ export class GameScene extends Phaser.Scene {
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
+    // The Arcade world can outlive a restart; never inherit a death hitstop pause.
+    this.physics.resume();
 
     const theme = resolveTheme(def.theme);
     createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
@@ -124,7 +129,10 @@ export class GameScene extends Phaser.Scene {
 
     const spawn = checkpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
-    if (respawn) this.player.grantGrace(this.time.now, RESPAWN_GRACE_MS);
+    if (respawn) {
+      this.player.grantGrace(this.time.now, RESPAWN_GRACE_MS);
+      this.materialize();
+    }
 
     this.setupCamera();
     this.setupCollisions();
@@ -268,10 +276,17 @@ export class GameScene extends Phaser.Scene {
       const color = PHASE_COLORS[phase].hex;
       this.applyWorldPhase(phase);
       bus.emit('phase:changed', { phase });
-      this.cameras.main.flash(90, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, true);
+      sfx.play(phase === 'signal' ? 'flipSignal' : 'flipNoise');
+      const cam = this.cameras.main;
+      cam.flash(90, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, true);
+      // A tiny zoom punch sells the "whole world changed" moment.
+      cam.setZoom(1.025);
+      this.tweens.add({ targets: cam, zoom: 1, duration: 140, ease: 'Quad.easeOut' });
+      this.ring(this.player.x, this.player.y, color);
       this.burst(this.player.x, this.player.y, color, 8);
     } else if (result === 'blocked') {
       bus.emit('phase:denied', { phase: this.phase.phase });
+      sfx.play('deny');
       this.cameras.main.shake(90, 0.004);
       this.player.setTint(0xff4d6d);
       this.time.delayedCall(120, () => this.player.clearTint());
@@ -298,6 +313,7 @@ export class GameScene extends Phaser.Scene {
       phase: this.phase.phase,
     });
     if (!isNew) return;
+    sfx.play('checkpoint');
     checkpoint.light();
     this.burst(checkpoint.x, checkpoint.y - 36, 0x7ef2d0, 12);
     bus.emit('checkpoint:reached', { x: checkpoint.spawnX, y: checkpoint.spawnY });
@@ -311,10 +327,12 @@ export class GameScene extends Phaser.Scene {
       this.burst(coin.x, coin.y, PHASE_COLORS.signal.hex, 10);
       this.burst(coin.x, coin.y, PHASE_COLORS.noise.hex, 10);
       this.cameras.main.flash(120, 255, 255, 255, true);
+      sfx.play('secret');
       bus.emit('toast', { text: 'SECRET SHARD DECRYPTED  +100' });
       return;
     }
-    this.burst(coin.x, coin.y, 0xffd166, 6);
+    sfx.play('shard');
+    this.burst(coin.x, coin.y, 0x7ef2d0, 6);
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -352,10 +370,17 @@ export class GameScene extends Phaser.Scene {
     if (this.dying || this.finished) return;
     this.dying = true;
 
-    this.player.kill();
     gameState.addDeath();
-    this.cameras.main.shake(140, 0.009);
-    this.burst(this.player.x, this.player.y, 0xff4d6d, 10);
+    sfx.play('death');
+
+    // Hitstop: freeze physics for a beat so the hit reads, then play the death.
+    this.physics.pause();
+    this.glitchBurst(this.player.x, this.player.y);
+    this.time.delayedCall(HITSTOP_MS, () => {
+      this.physics.resume();
+      this.player.kill();
+      this.cameras.main.shake(160, 0.008);
+    });
 
     this.time.delayedCall(RESPAWN_DELAY_MS, () => {
       this.scene.restart({ levelId: this.levelDef.id, respawn: true });
@@ -369,16 +394,27 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
+    const timeMs = Math.round(gameState.elapsedMs);
+    const secrets = gameState.levelSecrets;
+    const best = save.recordBest(this.levelDef.id, {
+      coins: gameState.levelCoins,
+      score: gameState.score,
+      timeMs,
+      deaths: gameState.deaths,
+      secrets,
+    });
     const result: RunResult = {
       levelId: this.levelDef.id,
       coins: gameState.levelCoins,
       score: gameState.score,
       deaths: gameState.deaths,
-      timeMs: Math.round(gameState.elapsedMs),
+      timeMs,
+      secrets,
+      secretsTotal: (this.levelDef.objects ?? []).filter((o) => o.type === 'shard.secret').length,
+      ...best,
     };
     gameState.completeLevel();
-
-    save.recordBest(this.levelDef.id, { coins: result.coins, score: result.score });
+    sfx.play('win');
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
@@ -440,6 +476,60 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------------ effects */
+
+  /** Respawn: the player assembles from a thin line instead of popping in. */
+  private materialize(): void {
+    const player = this.player;
+    player.setScale(1.6, 0.05).setAlpha(0.2);
+    this.tweens.add({
+      targets: player,
+      scaleX: 1,
+      scaleY: 1,
+      alpha: 1,
+      duration: 220,
+      ease: 'Back.easeOut',
+    });
+    this.burst(player.x, player.y, PHASE_COLORS[this.phase.phase].hex, 6);
+  }
+
+  /** Death: cyan/magenta static and a few horizontal tear lines. */
+  private glitchBurst(x: number, y: number): void {
+    this.burst(x, y, PHASE_COLORS.signal.hex, 8);
+    this.burst(x, y, PHASE_COLORS.noise.hex, 8);
+    this.burst(x, y, 0xffffff, 4);
+    for (let i = 0; i < 6; i++) {
+      const bar = this.add
+        .rectangle(
+          x + Phaser.Math.Between(-30, 30),
+          y + Phaser.Math.Between(-24, 24),
+          Phaser.Math.Between(24, 70),
+          Phaser.Math.Between(2, 5),
+          i % 2 === 0 ? PHASE_COLORS.signal.hex : PHASE_COLORS.noise.hex,
+          0.9,
+        )
+        .setDepth(DEPTH.effects);
+      this.tweens.add({
+        targets: bar,
+        x: bar.x + Phaser.Math.Between(-40, 40),
+        alpha: 0,
+        duration: 260 + i * 30,
+        onComplete: () => bar.destroy(),
+      });
+    }
+  }
+
+  /** Flip shockwave: an expanding ring in the new phase's colour. */
+  private ring(x: number, y: number, color: number): void {
+    const ring = this.add.circle(x, y, 10).setStrokeStyle(3, color, 0.9).setDepth(DEPTH.effects);
+    this.tweens.add({
+      targets: ring,
+      scale: 6,
+      alpha: 0,
+      duration: 260,
+      ease: 'Quad.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+  }
 
   private burst(x: number, y: number, tint: number, quantity: number): void {
     const emitter = this.add.particles(x, y, TEX.particle, {

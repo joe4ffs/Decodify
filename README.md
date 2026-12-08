@@ -26,6 +26,8 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
 | Flip Cipher Phase (SIGNAL / NOISE) | `X` or `Shift` |
+| Mute / unmute sound (anywhere) | `M` |
+| Assist mode: slower firewalls (Pause menu) | `A` |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |

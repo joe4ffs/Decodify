@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
+import { PHASE_COLORS, resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { UI, addScanlines, glitchText } from '@/ui/style';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -72,6 +73,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 }
 
+const FOOTER = 'Decode December build   ·   R twice resets saved progress';
+
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
   private footer!: Phaser.GameObjects.Text;
@@ -81,71 +84,69 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
-
+    createBackground(this, resolveTheme('network'), GAME.WIDTH);
     const centerX = GAME.WIDTH / 2;
 
-    this.add
-      .text(centerX, 150, 'DECODIFY', {
-        fontFamily: GAME.FONT,
-        fontSize: '72px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 10,
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
+    // The name stays DECODIFY (hackathon rule); the glitch is the identity.
+    glitchText(this, centerX, 140, 'DECODIFY', { size: 84 });
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+      .text(centerX, 206, 'C O R R U P T E D   S I G N A L', {
+        fontFamily: GAME.MONO,
+        fontSize: '16px',
+        color: UI.accentCss,
       })
       .setOrigin(0.5);
 
+    // The hero flickers between the two phases.
     const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
+      y: 286,
       duration: 420,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+    let flip = false;
+    this.time.addEvent({
+      delay: 900,
+      loop: true,
+      callback: () => {
+        flip = !flip;
+        hero.setTint(flip ? PHASE_COLORS.noise.hex : PHASE_COLORS.signal.hex);
+        this.time.delayedCall(120, () => hero.clearTint());
+      },
+    });
 
-    this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
-        fontFamily: GAME.FONT,
-        fontSize: '24px',
-        color: '#ffd166',
+    const prompt = this.add
+      .text(centerX, 392, '> PRESS ENTER TO CONNECT_', {
+        fontFamily: GAME.MONO,
+        fontSize: '22px',
+        color: '#ffffff',
       })
-      .setOrigin(0.5)
-      .setShadow(0, 3, '#00000066', 6);
+      .setOrigin(0.5);
+    this.tweens.add({ targets: prompt, alpha: 0.35, duration: 600, yoyo: true, repeat: -1 });
 
     this.add
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#dbe7ff',
-        },
+        'A/D move   SPACE jump   X/SHIFT flip phase   ESC pause   M mute   ~ tuning',
+        { fontFamily: GAME.MONO, fontSize: '13px', color: UI.dim },
       )
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, FOOTER, {
         fontFamily: GAME.MONO,
         fontSize: '12px',
-        color: '#c9d6e8',
+        color: UI.dim,
       })
       .setOrigin(0.5);
+
+    addScanlines(this);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
@@ -163,7 +164,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(FOOTER).setColor(UI.dim);
       });
       return;
     }

@@ -23,6 +23,21 @@ const config: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
+  input: {
+    keyboard: {
+      // Phaser stops these from scrolling the page *after* its own key handlers
+      // run. InputManager must not preventDefault itself: Phaser ignores
+      // default-prevented events, which silently broke menu keys.
+      capture: [
+        Phaser.Input.Keyboard.KeyCodes.SPACE,
+        Phaser.Input.Keyboard.KeyCodes.UP,
+        Phaser.Input.Keyboard.KeyCodes.DOWN,
+        Phaser.Input.Keyboard.KeyCodes.LEFT,
+        Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        Phaser.Input.Keyboard.KeyCodes.SHIFT,
+      ],
+    },
+  },
   physics: {
     default: 'arcade',
     arcade: {

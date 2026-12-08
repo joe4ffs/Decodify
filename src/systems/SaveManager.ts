@@ -10,20 +10,50 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Fastest clear, ms. Lower is better. */
+  timeMs?: number;
+  /** Fewest deaths in a clear. */
+  deaths?: number;
+  /** Secret shards found (max over clears). */
+  secrets?: number;
+}
+
+export interface SaveSettings {
+  /** Accessibility: Firewall Beams stay off longer and warn longer. */
+  assist: boolean;
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   /** Level ids the player may enter. */
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  settings: SaveSettings;
+}
+
+/** What `recordBest` reports back, for the Result screen. */
+export interface BestUpdate {
+  newBestTime: boolean;
+  newFewestDeaths: boolean;
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
 
 function defaultSave(): SaveData {
-  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
+  return { version: 2, unlocked: [...DEFAULT_UNLOCKED], best: {}, settings: { assist: false } };
+}
+
+function lower(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return Math.min(a, b);
+}
+
+function higher(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return Math.max(a, b);
 }
 
 function detectStorage(): StorageLike | null {
@@ -60,10 +90,13 @@ export class SaveManager {
     }
   }
 
-  private migrate(raw: Partial<SaveData>): SaveData {
-    if (raw.version !== 1) return defaultSave();
+  /** v1 saves (the starter) keep their unlocks and bests; v2 adds settings. */
+  private migrate(raw: Partial<Omit<SaveData, 'version'>> & { version?: number }): SaveData {
+    if (raw.version !== 1 && raw.version !== 2) return defaultSave();
+    const settings = raw.settings && typeof raw.settings === 'object' ? raw.settings : undefined;
     return {
-      version: 1,
+      version: 2,
+      settings: { assist: settings?.assist === true },
       unlocked:
         Array.isArray(raw.unlocked) && raw.unlocked.length > 0
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
@@ -86,6 +119,7 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      settings: { ...this.data.settings },
     };
   }
 
@@ -115,12 +149,36 @@ export class SaveManager {
     return this.data.best[levelId];
   }
 
-  recordBest(levelId: string, entry: BestEntry): void {
+  /** Merge a clear into the bests. Each field keeps its own best independently. */
+  recordBest(levelId: string, entry: BestEntry): BestUpdate {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const merged: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    const timeMs = lower(previous?.timeMs, entry.timeMs);
+    const deaths = lower(previous?.deaths, entry.deaths);
+    const secrets = higher(previous?.secrets, entry.secrets);
+    if (timeMs !== undefined) merged.timeMs = timeMs;
+    if (deaths !== undefined) merged.deaths = deaths;
+    if (secrets !== undefined) merged.secrets = secrets;
+    this.data.best[levelId] = merged;
+    this.persist();
+
+    return {
+      newBestTime:
+        entry.timeMs !== undefined && (previous?.timeMs === undefined || entry.timeMs < previous.timeMs),
+      newFewestDeaths:
+        entry.deaths !== undefined && (previous?.deaths === undefined || entry.deaths < previous.deaths),
+    };
+  }
+
+  get settings(): SaveSettings {
+    return { ...this.data.settings };
+  }
+
+  setAssist(assist: boolean): void {
+    this.data.settings.assist = assist;
     this.persist();
   }
 

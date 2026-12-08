@@ -22,6 +22,10 @@ export class HudScene extends Phaser.Scene {
   private timerText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private phaseText!: Phaser.GameObjects.Text;
+  /** Full-screen colour wash on a flip. */
+  private tint!: Phaser.GameObjects.Rectangle;
+  /** Red frame when a flip is refused. */
+  private denyFrame!: Phaser.GameObjects.Rectangle;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -34,8 +38,18 @@ export class HudScene extends Phaser.Scene {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
+    this.tint = this.add
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0xffffff, 0)
+      .setOrigin(0)
+      .setDepth(DEPTH.hud - 2);
+    this.denyFrame = this.add
+      .rectangle(GAME.WIDTH / 2, GAME.HEIGHT / 2, GAME.WIDTH - 6, GAME.HEIGHT - 6)
+      .setStrokeStyle(6, 0xff4d6d, 1)
+      .setAlpha(0)
+      .setDepth(DEPTH.hud - 2);
+
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, GAME.WIDTH, 54, 0x070b14, 0.72)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
@@ -43,7 +57,7 @@ export class HudScene extends Phaser.Scene {
     this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#7ef2d0' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -145,10 +159,16 @@ export class HudScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.phaseText);
     this.phaseText.setScale(1.25);
     this.tweens.add({ targets: this.phaseText, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    this.tweens.killTweensOf(this.tint);
+    this.tint.setFillStyle(colors.hex, 0.16).setAlpha(1);
+    this.tweens.add({ targets: this.tint, alpha: 0, duration: 260, ease: 'Quad.easeOut' });
   }
 
   /** Flip refused: shake the pill so the player knows *why* nothing happened. */
   private denyPulse(): void {
+    this.tweens.killTweensOf(this.denyFrame);
+    this.denyFrame.setAlpha(0.8);
+    this.tweens.add({ targets: this.denyFrame, alpha: 0, duration: 220 });
     this.tweens.killTweensOf(this.phaseText);
     this.phaseText.setScale(1);
     const x = GAME.WIDTH - 200;
