@@ -5,6 +5,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
 import { Checkpoint } from '@/entities/Checkpoint';
+import { DecoderNpc } from '@/entities/DecoderNpc';
 import { FirewallBeam } from '@/entities/FirewallBeam';
 import { PacketDrone } from '@/entities/PacketDrone';
 import { beamTiming } from '@/systems/beamTiming';
@@ -62,6 +63,11 @@ registerEntity('shard.secret', (scene, spec) =>
   gameState.hasCollected(Coin.secretIdFor(spec.x, spec.y))
     ? null
     : new SecretShard(scene, spec.x, spec.y),
+);
+
+// The AI Decoder. `lines` are the authored fallback; see src/ai/decoder.ts.
+registerEntity('npc.decoder', (scene, spec) =>
+  new DecoderNpc(scene, spec.x, spec.y, Array.isArray(spec.lines) ? spec.lines.map(String) : []),
 );
 
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));

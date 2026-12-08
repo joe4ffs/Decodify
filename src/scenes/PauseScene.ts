@@ -5,6 +5,7 @@ import { input } from '@/systems/InputManager';
 import { save } from '@/systems/SaveManager';
 import { sfx } from '@/core/sfx';
 import { UI, addScanlines, glitchText } from '@/ui/style';
+import { aiStatus, aiStatusLabel } from '@/ai/status';
 
 /** Pause overlay. Runs above the frozen game scene. */
 export class PauseScene extends Phaser.Scene {
@@ -56,6 +57,15 @@ export class PauseScene extends Phaser.Scene {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: UI.text,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    this.add
+      .text(GAME.WIDTH / 2, 492, aiStatusLabel(aiStatus.status), {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: aiStatus.status === 'online' ? UI.accentCss : UI.dim,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);

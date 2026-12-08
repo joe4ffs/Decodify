@@ -36,6 +36,25 @@
   ],
   "objects": [
     {
+      "type": "npc.decoder",
+      "x": 6,
+      "y": 14,
+      "lines": [
+        "Packet loss ahead. Firewalls guard this segment.",
+        "Amber flicker means it is about to fire.",
+        "Relays will hold your place. Touch them."
+      ]
+    },
+    {
+      "type": "npc.decoder",
+      "x": 29,
+      "y": 14,
+      "lines": [
+        "Three firewalls, one rhythm. Follow the gap.",
+        "The last one guards the drone. Mind its colour."
+      ]
+    },
+    {
       "type": "hazard.firewall",
       "x": 14,
       "y": 9,

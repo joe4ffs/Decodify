@@ -7,6 +7,7 @@ import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
 import { formatTime } from '@/utils/math';
+import { aiStatus, type AiStatus } from '@/ai/status';
 import type { Phase } from '@/types';
 
 /**
@@ -22,6 +23,7 @@ export class HudScene extends Phaser.Scene {
   private timerText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private phaseText!: Phaser.GameObjects.Text;
+  private aiText!: Phaser.GameObjects.Text;
   /** Full-screen colour wash on a flip. */
   private tint!: Phaser.GameObjects.Rectangle;
   /** Red frame when a flip is refused. */
@@ -109,6 +111,12 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
     this.setPhase(data.phase ?? 'signal', false);
 
+    this.aiText = this.add
+      .text(GAME.WIDTH - 14, 64, '', { fontFamily: GAME.MONO, fontSize: '11px', color: '#8fa3bf' })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud);
+    this.setAi(aiStatus.status);
+
     this.toast = this.add
       .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
         fontFamily: GAME.FONT,
@@ -131,6 +139,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('deaths:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
       bus.on('phase:changed', ({ phase }) => this.setPhase(phase, true)),
+      bus.on('ai:status', ({ status }) => this.setAi(status)),
       bus.on('phase:denied', () => this.denyPulse()),
     );
 
@@ -149,6 +158,13 @@ export class HudScene extends Phaser.Scene {
       this.touch?.destroy();
       this.touch = undefined;
     });
+  }
+
+  /** Small proof-of-life for the AI Decoder: online, offline (fallback) or unknown. */
+  private setAi(status: AiStatus): void {
+    const label = { online: 'AI ● online', offline: 'AI ○ offline · built-in', unknown: 'AI ◌ …' }[status];
+    const color = { online: '#7ef2d0', offline: '#8fa3bf', unknown: '#55657d' }[status];
+    this.aiText.setText(label).setColor(color);
   }
 
   /** The SIGNAL / NOISE pill. */

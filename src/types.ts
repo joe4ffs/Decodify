@@ -98,6 +98,8 @@ export interface GameEvents {
   /** A flip was refused because a block would have materialised inside the player. */
   'phase:denied': { phase: Phase };
   'tuning:changed': { key: string; value: number };
+  /** The AI Decoder's reachability changed (shown in Pause and the HUD). */
+  'ai:status': { status: 'unknown' | 'online' | 'offline' };
 }
 
 /**

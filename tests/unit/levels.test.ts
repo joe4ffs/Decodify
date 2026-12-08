@@ -11,9 +11,9 @@ function kindAt(level: LevelDef, x: number, y: number) {
 }
 
 /** Objects that must stand on something. */
-const GROUNDED = new Set(['goal', 'checkpoint', 'npc.keeper']);
+const GROUNDED = new Set(['goal', 'checkpoint', 'npc.keeper', 'npc.decoder']);
 /** Objects that must not be placed inside terrain. */
-const PLACED_IN_AIR = new Set(['coin', 'shard.secret', 'goal', 'checkpoint', 'npc.keeper']);
+const PLACED_IN_AIR = new Set(['coin', 'shard.secret', 'goal', 'checkpoint', 'npc.keeper', 'npc.decoder']);
 
 const shipped = WORLDS.flatMap((world) => world.levels);
 
@@ -73,5 +73,14 @@ describe('shipped levels', () => {
       ['hazard.firewall', 'enemy.drone', 'enemy.walker'].includes(o.type),
     );
     expect(lethal).toEqual([]);
+  });
+
+  it('put a Decoder in every Corrupted Network level', () => {
+    for (const level of shipped.filter((l) => l.world === 2)) {
+      expect(
+        (level.objects ?? []).some((o) => o.type === 'npc.decoder'),
+        level.id,
+      ).toBe(true);
+    }
   });
 });

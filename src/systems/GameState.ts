@@ -1,4 +1,5 @@
 import { bus } from '@/core/EventBus';
+import { HintTracker } from '@/systems/HintTracker';
 import type { Phase } from '@/types';
 
 /** Pickup ids starting with this are secret shards. */
@@ -36,6 +37,12 @@ class GameState {
   /** Play time in the current level attempt, ms. Paused time is not counted. */
   elapsedMs = 0;
   checkpoint?: CheckpointState;
+  /** Phase flips in this attempt (the Decoder nags if you never flip). */
+  flips = 0;
+  /** Stuck detection for adaptive hints; survives respawns, resets on a fresh attempt. */
+  readonly hints = new HintTracker();
+  /** A hint decided at death time, shown after the respawn (the HUD restarts in between). */
+  pendingHint?: string;
 
   private bankedCoins = 0;
   private bankedScore = 0;
@@ -77,6 +84,9 @@ class GameState {
     this.deaths = 0;
     this.elapsedMs = 0;
     this.checkpoint = undefined;
+    this.flips = 0;
+    this.hints.reset();
+    this.pendingHint = undefined;
     this.levelScore = 0;
     this.collected.clear();
   }

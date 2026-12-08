@@ -4,6 +4,11 @@ import { TUNING } from '@/config/physics';
 import { PHASE_COLORS, resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { sfx } from '@/core/sfx';
+import { decoder, type RunSnapshot } from '@/ai/decoder';
+import type { HazardKind } from '@/ai/fallbacks';
+import { hazardNear, parTimeFor } from '@/ai/hazards';
+import { DecoderNpc } from '@/entities/DecoderNpc';
+import { regionFor } from '@/systems/HintTracker';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
@@ -69,6 +74,10 @@ export class GameScene extends Phaser.Scene {
    * so every respawn replays the same, learnable pattern.
    */
   levelClock = 0;
+  /** levelClock at the last stall check (checked about once a second). */
+  private lastStallCheck = 0;
+  /** Adaptive hints only run in levels that have a Decoder to give them. */
+  private hintsEnabled = false;
 
   private finished = false;
   private dying = false;
@@ -93,6 +102,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.platformPrev.clear();
     this.levelClock = 0;
+    this.lastStallCheck = 0;
     const respawn = Boolean(data.respawn) && gameState.currentLevelId === def.id;
     if (!respawn) gameState.startLevel(def.id);
     input.clearTransient();
@@ -151,6 +161,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    this.wakeDecoders(respawn);
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -169,6 +180,11 @@ export class GameScene extends Phaser.Scene {
 
     this.levelClock += delta;
     gameState.tick(delta);
+
+    if (this.hintsEnabled && this.levelClock - this.lastStallCheck >= 1000) {
+      this.lastStallCheck = this.levelClock;
+      this.checkStall();
+    }
 
     this.handleFlip(time);
     this.player.update(time, delta);
@@ -208,7 +224,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
-      this.killPlayer();
+      this.killPlayer('spikes');
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
@@ -223,14 +239,14 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(
       this.player,
       this.groups.beams,
-      () => this.killPlayer(),
+      () => this.killPlayer('beam'),
       (_p, object) => (object as FirewallBeam).lethal && !this.inGrace(),
     );
 
     this.physics.add.overlap(
       this.player,
       this.groups.drones,
-      () => this.killPlayer(),
+      () => this.killPlayer('drone'),
       (_p, object) => (object as PacketDrone).isLethal(this.phase.phase) && !this.inGrace(),
     );
 
@@ -274,6 +290,7 @@ export class GameScene extends Phaser.Scene {
     if (result === 'flipped') {
       const phase = this.phase.phase;
       const color = PHASE_COLORS[phase].hex;
+      gameState.flips += 1;
       this.applyWorldPhase(phase);
       bus.emit('phase:changed', { phase });
       sfx.play(phase === 'signal' ? 'flipSignal' : 'flipNoise');
@@ -366,12 +383,13 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
-  private killPlayer(): void {
+  private killPlayer(cause: HazardKind = 'none'): void {
     if (this.dying || this.finished) return;
     this.dying = true;
 
     gameState.addDeath();
     sfx.play('death');
+    this.considerDeathHint(cause);
 
     // Hitstop: freeze physics for a beat so the hit reads, then play the death.
     this.physics.pause();
@@ -476,6 +494,96 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------------ effects */
+
+  /* -------------------------------------------------- AI Decoder + hints */
+
+  private snapshot(): RunSnapshot {
+    const objects = this.levelDef.objects ?? [];
+    return {
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      deaths: gameState.deaths,
+      elapsedMs: gameState.elapsedMs,
+      shards: gameState.levelCoins,
+      totalShards: objects.filter((o) => o.type === 'coin' || o.type === 'shard.secret').length,
+      flips: gameState.flips,
+      parMs: parTimeFor(this.levelDef),
+    };
+  }
+
+  /**
+   * Give each Decoder lines for the current situation right away, and ask the
+   * AI for better ones in the background. Never awaited.
+   */
+  private wakeDecoders(respawn: boolean): void {
+    const decoders = this.groups.npcs
+      .getChildren()
+      .filter((child): child is DecoderNpc => child instanceof DecoderNpc);
+    this.hintsEnabled = decoders.length > 0;
+
+    for (const npc of decoders) {
+      const lines = decoder.dialogue(
+        this.snapshot(),
+        (fresh) => {
+          npc.setLines(fresh);
+          npc.talk(this.time.now);
+        },
+        () => npc.active,
+        npc.authored,
+      );
+      npc.setLines(lines);
+      this.time.delayedCall(900, () => {
+        if (npc.active) npc.talk(this.time.now);
+      });
+    }
+
+    // A hint earned by the last death is shown once the new HUD is up.
+    const pending = gameState.pendingHint;
+    if (respawn && pending) {
+      gameState.pendingHint = undefined;
+      this.time.delayedCall(450, () => this.showHint(pending));
+    }
+  }
+
+  /** True while this scene still shows the level the hint was made for. */
+  private hintStillRelevant(levelId: string): () => boolean {
+    return () => this.sys.isActive() && gameState.currentLevelId === levelId;
+  }
+
+  private considerDeathHint(cause: HazardKind): void {
+    if (!this.hintsEnabled) return;
+    const event = gameState.hints.recordDeath(regionFor(Math.floor(this.player.x / GAME.TILE_SIZE)));
+    if (!event) return;
+    gameState.pendingHint = decoder.hint(
+      this.snapshot(),
+      cause,
+      'deaths',
+      (text) => this.showHint(text),
+      this.hintStillRelevant(this.levelDef.id),
+    );
+  }
+
+  private checkStall(): void {
+    const tileX = Math.floor(this.player.x / GAME.TILE_SIZE);
+    const tileY = Math.floor(this.player.y / GAME.TILE_SIZE);
+    // Rightward and upward both count as progress (the Root Access shaft climbs).
+    const score = tileX + (this.level.heightTiles - tileY);
+    const event = gameState.hints.progress(score, regionFor(tileX), gameState.elapsedMs);
+    if (!event) return;
+    const hazard = hazardNear(this.levelDef, tileX, tileY);
+    const text = decoder.hint(
+      this.snapshot(),
+      hazard,
+      'stalled',
+      (fresh) => this.showHint(fresh),
+      this.hintStillRelevant(this.levelDef.id),
+    );
+    this.showHint(text);
+  }
+
+  private showHint(text: string): void {
+    bus.emit('toast', { text: `◆ DECODER  ${text}` });
+  }
 
   /** Respawn: the player assembles from a thin line instead of popping in. */
   private materialize(): void {

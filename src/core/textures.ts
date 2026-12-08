@@ -42,6 +42,7 @@ export const TEX = {
   netSpike: 'net-spike',
   netGoal: 'net-goal',
   secretShard: 'secret-shard',
+  decoder: 'decoder',
 } as const;
 
 /** Texture key for a phase block, solid (`on`) or materialising outline (`off`). */
@@ -677,7 +678,28 @@ function drawSecretShard(ctx: Ctx): void {
   ctx.fillRect(11, 4, 2, 16);
 }
 
+/** The Decoder: a hooded terminal with a split cyan/magenta visor. */
+function drawDecoder(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#1c2b44';
+  rounded(ctx, 5, 3, 22, 27, 9);
+  ctx.fill();
+  ctx.fillStyle = '#0b1220';
+  rounded(ctx, 8, 9, 16, 9, 3);
+  ctx.fill();
+  ctx.fillStyle = '#22e6ff';
+  ctx.fillRect(10, 12, 6, 3);
+  ctx.fillStyle = '#ff2bd6';
+  ctx.fillRect(16, 12, 6, 3);
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(9, 22, 14, 2);
+  ctx.fillRect(15, 0, 2, 4);
+  ctx.fillStyle = 'rgba(126, 242, 208, 0.35)';
+  ctx.fillRect(11, 25, 10, 2);
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
+  makeCanvas(scene, TEX.decoder, 32, 32, drawDecoder);
   makeCanvas(scene, TEX.netTop, 32, 32, drawNetTop);
   makeCanvas(scene, TEX.netFill, 32, 32, drawNetFill);
   makeCanvas(scene, TEX.netOneway, 32, 32, drawNetOneway);

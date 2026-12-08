@@ -43,6 +43,26 @@
   ],
   "objects": [
     {
+      "type": "npc.decoder",
+      "x": 6,
+      "y": 21,
+      "lines": [
+        "Root access is at the top of the shaft.",
+        "Drones wake when you flip into their colour.",
+        "Flip only when the one behind you is clear."
+      ]
+    },
+    {
+      "type": "npc.decoder",
+      "x": 36,
+      "y": 21,
+      "lines": [
+        "The shaft climbs by alternating phases.",
+        "Jump first, then flip in the air.",
+        "Something hides above the exit. Optional."
+      ]
+    },
+    {
       "type": "enemy.drone",
       "x": 19,
       "y": 21,

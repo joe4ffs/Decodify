@@ -35,13 +35,12 @@
   ],
   "objects": [
     {
-      "type": "npc.keeper",
+      "type": "npc.decoder",
       "x": 7,
       "y": 14,
-      "name": "Decoder",
       "lines": [
-        "Packet received. You are the signal now.",
-        "Cyan blocks only exist in SIGNAL. Magenta only in NOISE.",
+        "Handshake accepted. You are the signal now.",
+        "Cyan exists in SIGNAL. Magenta exists in NOISE.",
         "Press X or Shift to flip the whole network."
       ]
     },
