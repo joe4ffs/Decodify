@@ -72,6 +72,7 @@ Objects are placed in tile units and may sit on empty tiles.
 | `map`         | string[]                       | yes      | Rows of equal length. Max 400×400.                         |
 | `objects`     | object[]                       | no       | Everything that is not a tile.                             |
 | `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
+| `startPhase`  | `"signal" \| "noise"`          | no       | Cipher Phase at level start. Defaults to `"signal"`.       |
 
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
@@ -94,6 +95,8 @@ Validation rules are enforced by `npm run validate`; see
 | `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
 | `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
 | `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
+| `signal` | `A`          | Solid only while the world is in SIGNAL.   | Cyan block / outline |
+| `noise`  | `B`          | Solid only while the world is in NOISE.    | Magenta block / outline |
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
 use `X` for solid and `~` for spikes if that reads better to you.
@@ -113,6 +116,33 @@ already behave correctly without object entries.
 - Because all rows must match, build the map by copy/pasting a blank row and
   editing it, rather than typing rows from scratch.
 - `npm run validate` gives the row number when a row is the wrong length.
+
+### Cipher Phase blocks
+
+The world is always in exactly one phase, SIGNAL or NOISE, and the player
+flips it with `X` or `Shift` (150 ms cooldown). `signal` blocks collide only in
+SIGNAL and `noise` blocks only in NOISE. The inactive phase is drawn as a faint
+dashed outline so players can plan ahead.
+
+```json
+"legend": { "#": "solid", "A": "signal", "B": "noise" },
+"startPhase": "signal"
+```
+
+**The overlap rule.** A flip is refused, with a red flash and a buzz, if a
+block of the incoming phase would appear inside the player. The player is never
+moved or embedded; they step away and flip again. The rule lives in
+`src/systems/PhaseManager.ts` and uses the same merged rectangles as the
+physics bodies (`src/utils/phaseGeometry.ts`), so what the rule tests is
+exactly what the player collides with.
+
+**Design rules**
+
+- `playerStart` must not be inside a block that is solid in `startPhase`
+  (the validator enforces this).
+- Enemies that walk (`enemy.walker`) ignore phase blocks: do not stand them on
+  `signal`/`noise` tiles.
+- A phase block is a run of tiles like `solid`: one body per horizontal run.
 
 ---
 
@@ -188,6 +218,8 @@ It checks every JSON file under `src/levels/`, except files beginning with `_`
 - characters not covered by `legend`
 - unknown tile kinds
 - `playerStart` outside the map or inside a solid tile
+- `playerStart` inside a phase block that is solid in `startPhase`
+- `startPhase` that is not `"signal"` or `"noise"`
 - objects without `type`/`x`/`y`
 - no `goal` object
 - duplicate level ids across files

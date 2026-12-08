@@ -5,8 +5,19 @@
  * why the level validator and the unit tests can use it in plain Node.
  */
 
-/** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+/**
+ * The Cipher Phase. The whole network is in exactly one phase at a time; the
+ * player flips it with X / Shift. See src/systems/PhaseManager.ts.
+ */
+export type Phase = 'signal' | 'noise';
+
+/**
+ * The kinds of tile the level loader understands.
+ *
+ * `signal` and `noise` are phase blocks: solid only while the world is in the
+ * phase of the same name, drawn as a faint outline otherwise.
+ */
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | Phase;
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -47,6 +58,8 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /** Phase the level starts in. Defaults to `signal`. */
+  startPhase?: Phase;
 }
 
 export type ThemeName = 'meadow' | 'cave' | 'dusk';
@@ -76,6 +89,9 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'phase:changed': { phase: Phase };
+  /** A flip was refused because a block would have materialised inside the player. */
+  'phase:denied': { phase: Phase };
   'tuning:changed': { key: string; value: number };
 }
 

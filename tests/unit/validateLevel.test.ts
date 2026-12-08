@@ -68,4 +68,39 @@ describe('validateLevel', () => {
     const { errors } = validateLevel(level({ map: [] }));
     expect(errors.join('\n')).toContain('non-empty');
   });
+
+  describe('Cipher Phase blocks', () => {
+    const phased = (overrides: Record<string, unknown> = {}) =>
+      level({
+        legend: { '#': 'solid', A: 'signal', B: 'noise' },
+        map: ['#####', '#A.B#', '#...#', '#####'],
+        playerStart: { x: 2, y: 2 },
+        ...overrides,
+      });
+
+    it('accepts signal and noise tile kinds', () => {
+      expect(validateLevel(phased()).errors).toEqual([]);
+    });
+
+    it('rejects a spawn inside a block that is solid in the start phase', () => {
+      const { errors } = validateLevel(phased({ playerStart: { x: 1, y: 1 } }));
+      expect(errors.join('\n')).toContain('solid in the start phase');
+    });
+
+    it('allows a spawn inside a block of the other phase', () => {
+      expect(validateLevel(phased({ playerStart: { x: 3, y: 1 } })).errors).toEqual([]);
+    });
+
+    it('uses startPhase to decide which blocks are solid at spawn', () => {
+      const noiseStart = phased({ startPhase: 'noise', playerStart: { x: 3, y: 1 } });
+      expect(validateLevel(noiseStart).errors.join('\n')).toContain('"noise" block');
+      const safe = phased({ startPhase: 'noise', playerStart: { x: 1, y: 1 } });
+      expect(validateLevel(safe).errors).toEqual([]);
+    });
+
+    it('rejects an unknown startPhase', () => {
+      const { errors } = validateLevel(phased({ startPhase: 'static' }));
+      expect(errors.join('\n')).toContain('`startPhase`');
+    });
+  });
 });

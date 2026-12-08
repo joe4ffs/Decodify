@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
+import { PHASE_COLORS, resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -16,6 +16,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
+import { PhaseManager } from '@/systems/PhaseManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
@@ -45,6 +46,8 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  /** Cipher Phase state for this run of the level. Rebuilt on every restart. */
+  phase!: PhaseManager;
 
   private finished = false;
   private dying = false;
@@ -88,6 +91,12 @@ export class GameScene extends Phaser.Scene {
     this.level = new LevelManager(this, def);
     this.level.build();
 
+    this.phase = new PhaseManager({
+      initial: def.startPhase ?? 'signal',
+      blocks: this.level.phaseBlocks,
+    });
+    this.level.applyPhase(this.phase.phase);
+
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
 
@@ -95,7 +104,7 @@ export class GameScene extends Phaser.Scene {
     this.setupCollisions();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
-    this.scene.launch(SCENES.HUD, { levelId: def.id });
+    this.scene.launch(SCENES.HUD, { levelId: def.id, phase: this.phase.phase });
     this.scene.bringToTop(SCENES.HUD);
 
     bus.emit('level:started', {
@@ -124,6 +133,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    this.handleFlip(time);
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -144,6 +154,8 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.level.phaseGroups.signal);
+    this.physics.add.collider(this.player, this.level.phaseGroups.noise);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -190,6 +202,33 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------- interaction */
+
+  /** Cipher Phase: X / Shift flips the whole network between SIGNAL and NOISE. */
+  private handleFlip(time: number): void {
+    if (!input.consumeFlip()) return;
+
+    const body = this.player.body;
+    const result = this.phase.tryFlip(time, {
+      x: body.x,
+      y: body.y,
+      w: body.width,
+      h: body.height,
+    });
+
+    if (result === 'flipped') {
+      const phase = this.phase.phase;
+      const color = PHASE_COLORS[phase].hex;
+      this.level.applyPhase(phase);
+      bus.emit('phase:changed', { phase });
+      this.cameras.main.flash(90, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, true);
+      this.burst(this.player.x, this.player.y, color, 8);
+    } else if (result === 'blocked') {
+      bus.emit('phase:denied', { phase: this.phase.phase });
+      this.cameras.main.shake(90, 0.004);
+      this.player.setTint(0xff4d6d);
+      this.time.delayedCall(120, () => this.player.clearTint());
+    }
+  }
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;

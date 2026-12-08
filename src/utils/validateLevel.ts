@@ -1,5 +1,5 @@
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
-import type { LevelDef, SpawnSpec, TileKind } from '../types';
+import type { LevelDef, Phase, SpawnSpec, TileKind } from '../types';
 
 export interface ValidationResult {
   errors: string[];
@@ -7,6 +7,7 @@ export interface ValidationResult {
 }
 
 const MAX_SIZE = 400;
+const PHASES: Phase[] = ['signal', 'noise'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -49,6 +50,10 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   if (level.tileSize !== undefined && (!isFiniteNumber(level.tileSize) || level.tileSize <= 0)) {
     fail('`tileSize` must be a positive number when provided');
   }
+  if (level.startPhase !== undefined && !PHASES.includes(level.startPhase)) {
+    fail('`startPhase` must be "signal" or "noise" when provided');
+  }
+  const startPhase: Phase = level.startPhase === 'noise' ? 'noise' : 'signal';
 
   // ---- map -------------------------------------------------------------
   if (!Array.isArray(level.map) || level.map.length === 0) {
@@ -106,8 +111,11 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     fail('`playerStart` is outside the map');
   } else {
     const startChar = rows[Math.floor(start.y)]?.[Math.floor(start.x)] ?? '.';
-    if (kindForChar(level as LevelDef, startChar) === 'solid') {
+    const startKind = kindForChar(level as LevelDef, startChar);
+    if (startKind === 'solid') {
       fail('`playerStart` is inside a solid tile');
+    } else if (startKind === startPhase) {
+      fail(`\`playerStart\` is inside a "${startPhase}" block, which is solid in the start phase`);
     }
   }
 

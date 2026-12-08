@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { PHASE_COLORS } from '@/config/theme';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import type { Phase } from '@/types';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -17,6 +19,7 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private phaseText!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -25,7 +28,7 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string }): void {
+  create(data: { levelId?: string; phase?: Phase }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
@@ -73,6 +76,18 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    this.phaseText = this.add
+      .text(GAME.WIDTH - 200, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#0b1220',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud);
+    this.setPhase(data.phase ?? 'signal', false);
+
     this.toast = this.add
       .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
         fontFamily: GAME.FONT,
@@ -94,6 +109,8 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('phase:changed', ({ phase }) => this.setPhase(phase, true)),
+      bus.on('phase:denied', () => this.denyPulse()),
     );
 
     if (level?.hint) {
@@ -109,6 +126,29 @@ export class HudScene extends Phaser.Scene {
       this.unsubscribers = [];
       this.touch?.destroy();
       this.touch = undefined;
+    });
+  }
+
+  /** The SIGNAL / NOISE pill. */
+  private setPhase(phase: Phase, animate: boolean): void {
+    const colors = PHASE_COLORS[phase];
+    this.phaseText.setText(`◆ ${colors.label}`).setBackgroundColor(colors.css);
+    if (!animate) return;
+    this.tweens.killTweensOf(this.phaseText);
+    this.phaseText.setScale(1.25);
+    this.tweens.add({ targets: this.phaseText, scale: 1, duration: 160, ease: 'Back.easeOut' });
+  }
+
+  /** Flip refused: shake the pill so the player knows *why* nothing happened. */
+  private denyPulse(): void {
+    this.tweens.killTweensOf(this.phaseText);
+    this.phaseText.setScale(1);
+    const x = GAME.WIDTH - 200;
+    this.tweens.add({
+      targets: this.phaseText,
+      x: { from: x - 6, to: x },
+      duration: 160,
+      ease: 'Bounce.easeOut',
     });
   }
 

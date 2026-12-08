@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { PHASE_COLORS } from '@/config/theme';
 import { seededRandom } from '@/utils/math';
+import type { Phase } from '@/types';
 
 /**
  * All art in the starter is **generated at runtime** with the canvas API.
@@ -26,7 +28,17 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  phaseSignalOn: 'phase-signal-on',
+  phaseSignalOff: 'phase-signal-off',
+  phaseNoiseOn: 'phase-noise-on',
+  phaseNoiseOff: 'phase-noise-off',
 } as const;
+
+/** Texture key for a phase block, solid (`on`) or materialising outline (`off`). */
+export function phaseTexture(phase: Phase, on: boolean): string {
+  if (phase === 'signal') return on ? TEX.phaseSignalOn : TEX.phaseSignalOff;
+  return on ? TEX.phaseNoiseOn : TEX.phaseNoiseOff;
+}
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
 export const HERO_FRAME_SIZE = 32;
@@ -429,7 +441,52 @@ function drawHero(ctx: Ctx): void {
 
 /* ------------------------------------------------------------------- entry */
 
+/* ----------------------------------------------------------- phase blocks */
+
+/** A solid phase block: dark core, bright rim, a data stripe. */
+function drawPhaseOn(ctx: Ctx, color: string, dim: string): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = dim;
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillRect(3, 3, 26, 26);
+  // scanlines
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  for (let y = 4; y < 28; y += 4) ctx.fillRect(3, y, 26, 1);
+  // a bit of "data" so long walls do not look flat
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(7, 14, 6, 3);
+  ctx.fillRect(16, 14, 3, 3);
+  ctx.fillRect(22, 14, 3, 3);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, 30, 30);
+}
+
+/** An inactive phase block: a faint dashed outline, still readable. */
+function drawPhaseOff(ctx: Ctx, color: string): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.strokeRect(2.5, 2.5, 27, 27);
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = color;
+  ctx.fillRect(3, 3, 26, 26);
+  ctx.globalAlpha = 1;
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
+  const sig = PHASE_COLORS.signal;
+  const noi = PHASE_COLORS.noise;
+  makeCanvas(scene, TEX.phaseSignalOn, 32, 32, (ctx) => drawPhaseOn(ctx, sig.css, sig.dim));
+  makeCanvas(scene, TEX.phaseSignalOff, 32, 32, (ctx) => drawPhaseOff(ctx, sig.css));
+  makeCanvas(scene, TEX.phaseNoiseOn, 32, 32, (ctx) => drawPhaseOn(ctx, noi.css, noi.dim));
+  makeCanvas(scene, TEX.phaseNoiseOff, 32, 32, (ctx) => drawPhaseOff(ctx, noi.css));
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);

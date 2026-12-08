@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
-import { TEX } from '@/core/textures';
+import { TEX, phaseTexture } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
+import { phaseRects, type Rect } from '@/utils/phaseGeometry';
 import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
-import type { LevelDef, TileKind } from '@/types';
+import type { LevelDef, Phase, TileKind } from '@/types';
 
 /**
  * Turns a level definition into a playable world.
@@ -17,6 +18,7 @@ import type { LevelDef, TileKind } from '@/types';
  *  - draw tiles
  *  - build *merged* static bodies for solid and one-way runs
  *  - place objects through the entity registry
+ *  - build the Cipher Phase blocks and switch them with `applyPhase()`
  *  - answer `isSolidAt()` for enemies and other systems
  *
  * It knows nothing about the player, HUD, or scoring.
@@ -30,8 +32,13 @@ export class LevelManager {
 
   readonly solids: Phaser.Physics.Arcade.StaticGroup;
   readonly oneways: Phaser.Physics.Arcade.StaticGroup;
+  /** Phase blocks, one static group per phase. Only the active phase collides. */
+  readonly phaseGroups: Record<Phase, Phaser.Physics.Arcade.StaticGroup>;
+  /** Collision rectangles of each phase's blocks, for the flip overlap rule. */
+  readonly phaseBlocks: Record<Phase, Rect[]>;
 
   goal?: Goal;
+  private phaseImages: Record<Phase, Phaser.GameObjects.Image[]> = { signal: [], noise: [] };
 
   private solidGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
@@ -48,6 +55,14 @@ export class LevelManager {
 
     this.solids = scene.physics.add.staticGroup();
     this.oneways = scene.physics.add.staticGroup();
+    this.phaseGroups = {
+      signal: scene.physics.add.staticGroup(),
+      noise: scene.physics.add.staticGroup(),
+    };
+    this.phaseBlocks = {
+      signal: phaseRects(def, 'signal', this.tileSize),
+      noise: phaseRects(def, 'noise', this.tileSize),
+    };
   }
 
   build(): void {
@@ -104,6 +119,12 @@ export class LevelManager {
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;
+          case 'signal':
+          case 'noise':
+            this.phaseImages[kind].push(
+              this.scene.add.image(px, py, phaseTexture(kind, false)).setDepth(DEPTH.tiles),
+            );
+            break;
         }
       }
     }
@@ -117,6 +138,41 @@ export class LevelManager {
     for (let y = 0; y < this.heightTiles; y++) {
       this.buildRunsInRow(y, 'solid', false);
       this.buildRunsInRow(y, 'oneway', true);
+    }
+
+    for (const phase of ['signal', 'noise'] as const) {
+      for (const block of this.phaseBlocks[phase]) {
+        const rect = this.scene.add.rectangle(
+          block.x + block.w / 2,
+          block.y + block.h / 2,
+          block.w,
+          block.h,
+          0x000000,
+          0,
+        );
+        this.scene.physics.add.existing(rect, true);
+        this.phaseGroups[phase].add(rect);
+      }
+    }
+  }
+
+  /**
+   * Make `phase`'s blocks solid and the other phase's blocks pass-through.
+   * Bodies stay in the world and are only switched, so this is cheap enough to
+   * call on every flip.
+   */
+  applyPhase(phase: Phase): void {
+    for (const kind of ['signal', 'noise'] as const) {
+      const active = kind === phase;
+      for (const child of this.phaseGroups[kind].getChildren()) {
+        const body = (child as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody;
+        body.enable = active;
+        body.checkCollision.none = !active;
+      }
+      const texture = phaseTexture(kind, active);
+      for (const image of this.phaseImages[kind]) {
+        image.setTexture(texture).setDepth(active ? DEPTH.tiles : DEPTH.tiles - 1);
+      }
     }
   }
 

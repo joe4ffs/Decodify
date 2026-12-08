@@ -1,4 +1,14 @@
-import type { Theme, ThemeName } from '@/types';
+import type { Phase, Theme, ThemeName } from '@/types';
+
+/**
+ * The Corrupted Signal palette. SIGNAL is cyan, NOISE is magenta, everywhere:
+ * blocks, drones, HUD, flashes, particles. `css` is for canvas/text styles.
+ */
+export const PHASE_COLORS: Record<Phase, { hex: number; css: string; dim: string; label: string }> =
+  {
+    signal: { hex: 0x22e6ff, css: '#22e6ff', dim: '#0b4a57', label: 'SIGNAL' },
+    noise: { hex: 0xff2bd6, css: '#ff2bd6', dim: '#5a0f4c', label: 'NOISE' },
+  };
 
 /**
  * Visual themes. A level picks one with `"theme": "cave"`.
