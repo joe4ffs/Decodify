@@ -27,6 +27,8 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.cards = [];
+    this.selected = 0;
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -45,7 +47,9 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(GAME.WIDTH / 2, 106, 'Beat a level to unlock the next one', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
-        color: '#e6f0ff',
+        color: '#ffffff',
+        backgroundColor: '#16202e',
+        padding: { x: 10, y: 5 },
       })
       .setOrigin(0.5);
 
@@ -98,9 +102,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
+    const width = Math.min(230, (GAME.WIDTH - 100) / world.levels.length - 18);
     const height = 168;
-    const gap = 34;
+    const gap = 18;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 

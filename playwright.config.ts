@@ -11,6 +11,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 45_000,
   fullyParallel: false,
+  workers: 1, // Avoid competing WebGL contexts on shared Windows machines.
   use: {
     baseURL: 'http://localhost:4317',
     trace: 'retain-on-failure',

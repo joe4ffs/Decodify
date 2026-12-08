@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { ECHO_OBJECTS } from './EchoSystem';
+import { gameState } from './GameState';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
@@ -154,6 +156,8 @@ export class LevelManager {
 
   private spawnObjects(): void {
     for (const spec of this.def.objects ?? []) {
+      if (ECHO_OBJECTS.has(spec.type)) continue;
+      if (spec.type === 'coin' && gameState.collected.has(`${spec.x},${spec.y}`)) continue;
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
@@ -163,6 +167,7 @@ export class LevelManager {
       const object = createEntity(this.scene, world);
       if (!object) continue;
       this.spawned.push(object);
+      object.setData('spawnKey', `${spec.x},${spec.y}`);
 
       if (spec.type === 'goal') this.goal = object as Goal;
     }

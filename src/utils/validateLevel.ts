@@ -133,8 +133,29 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       if (object.x < 0 || object.y < 0 || object.x >= width || object.y >= height) {
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
+      if (object.type === 'plate' || object.type === 'gate') {
+        if (typeof object.channel !== 'string' || !object.channel.trim())
+          fail(`objects[${index}] needs a non-empty channel`);
+        if (
+          object.type === 'gate' &&
+          object.h !== undefined &&
+          (!isFiniteNumber(object.h) || object.h <= 0)
+        )
+          fail(`objects[${index}] gate height must be positive`);
+      }
+      if (object.type === 'checkpoint') {
+        const tile = rows[Math.floor(object.y)]?.[Math.floor(object.x)] ?? '.';
+        const kind = kindForChar(level as LevelDef, tile);
+        if (kind === 'solid' || kind === 'spike')
+          fail(`objects[${index}] checkpoint is inside a wall or hazard`);
+      }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
     });
+
+    for (const gate of objects.filter((o) => isRecord(o) && o.type === 'gate')) {
+      if (!objects.some((o) => isRecord(o) && o.type === 'plate' && o.channel === gate.channel))
+        fail(`gate channel ${String(gate.channel)} has no plate`);
+    }
 
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');

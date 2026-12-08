@@ -62,6 +62,8 @@ export interface Theme {
 
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
+  'echo:changed': { text: string };
+  'echo:cast': Record<string, never>;
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };

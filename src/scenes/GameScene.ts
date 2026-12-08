@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { EchoSystem } from '@/systems/EchoSystem';
+import { synth } from '@/systems/Synth';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -41,6 +43,7 @@ interface GameSceneData {
  * `src/systems` so this file stays about *rules*, not plumbing.
  */
 export class GameScene extends Phaser.Scene {
+  echo!: EchoSystem;
   groups!: WorldGroups;
   level!: LevelManager;
   player!: Player;
@@ -88,11 +91,17 @@ export class GameScene extends Phaser.Scene {
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    const spawn =
+      gameState.checkpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
     this.setupCollisions();
+    this.echo = new EchoSystem(this);
+    const offEcho = bus.on('echo:cast', () => {
+      if (!this.finished && !this.dying) this.echo.cast();
+    });
+    this.events.once('shutdown', offEcho);
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     this.scene.launch(SCENES.HUD, { levelId: def.id });
@@ -126,6 +135,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(time, delta);
     this.carryRiders();
+    this.echo.update(delta);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -178,10 +188,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
+    for (const key of ['E', 'K'])
+      this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) => {
+        if (!event.repeat && !this.finished && !this.dying) this.echo.cast();
+      });
+    this.input.keyboard?.on('keydown-M', () => {
+      synth.toggle();
+      bus.emit('toast', { text: synth.muted ? 'Sound muted' : 'Sound on' });
+    });
+    this.input.keyboard?.on('keydown-H', () =>
+      bus.emit('toast', {
+        text: 'Stand on a plate for 2.5s, press E, then run through its gate. A frozen echo is a step: jump onto it from above.',
+      }),
+    );
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished) {
+        gameState.restartLevel();
+        this.scene.restart({ levelId: this.levelDef.id });
+      }
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -192,13 +218,15 @@ export class GameScene extends Phaser.Scene {
   /* ------------------------------------------------------- interaction */
 
   private handleCoin(coin: Coin): void {
-    if (!coin.collect()) return;
+    if (this.dying || this.finished || !coin.collect()) return;
+    gameState.collected.add(String(coin.getData('spawnKey')));
+    synth.play([880, 1100]);
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
   private handleEnemy(enemy: Enemy): void {
-    if (!enemy.alive) return;
+    if (this.finished || this.dying || !enemy.alive) return;
 
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
@@ -233,6 +261,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    synth.play([220, 165, 110]);
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -244,6 +273,7 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    this.dying = true;
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
@@ -254,6 +284,7 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
+    synth.play([440, 550, 660, 880]);
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
@@ -282,7 +313,7 @@ export class GameScene extends Phaser.Scene {
     const result: RunResult = {
       outcome,
       levelId: this.levelDef.id,
-      coins: gameState.coins,
+      coins: gameState.levelCoins,
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
     };

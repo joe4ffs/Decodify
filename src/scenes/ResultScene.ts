@@ -28,14 +28,19 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
-        fontFamily: GAME.FONT,
-        fontSize: '54px',
-        fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
-        stroke: '#0b1220',
-        strokeThickness: 8,
-      })
+      .text(
+        GAME.WIDTH / 2,
+        118,
+        complete ? (next ? 'LEVEL COMPLETE' : 'TRACE COMPLETE') : 'GAME OVER',
+        {
+          fontFamily: GAME.FONT,
+          fontSize: '54px',
+          fontStyle: 'bold',
+          color: complete ? '#b7f0c8' : '#ffb4b4',
+          stroke: '#0b1220',
+          strokeThickness: 8,
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
@@ -71,7 +76,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          342,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -94,7 +99,9 @@ export class ResultScene extends Phaser.Scene {
         primary: !complete,
         onClick: () => (complete ? this.toSelect() : this.retry()),
       });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
+      new Button(this, GAME.WIDTH / 2, 452, complete ? 'Play again' : 'Level select', {
+        onClick: () => (complete ? this.retry() : this.toSelect()),
+      });
     }
 
     this.add

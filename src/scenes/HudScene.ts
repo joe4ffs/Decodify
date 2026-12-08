@@ -17,6 +17,7 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private echoText!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -74,7 +75,7 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, 126, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
@@ -87,9 +88,31 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    this.echoText = this.add
+      .text(24, 66, 'E / K  ECHO • CHARGING', {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        color: '#64f7ef',
+        backgroundColor: '#102b3e',
+        padding: { x: 10, y: 7 },
+      })
+      .setDepth(DEPTH.hud)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => bus.emit('echo:cast', {}));
+    this.add
+      .text(GAME.WIDTH - 24, 68, 'H hint   M sound', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#ffffff',
+        backgroundColor: '#102b3e',
+        padding: { x: 6, y: 5 },
+      })
+      .setOrigin(1, 0)
+      .setDepth(DEPTH.hud);
     this.refreshStats();
 
     this.unsubscribers.push(
+      bus.on('echo:changed', ({ text }) => this.echoText.setText(`E / K  ECHO • ${text}`)),
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
