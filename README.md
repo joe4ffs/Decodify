@@ -83,14 +83,14 @@ found**.
 
 | World                 | Level               | What it teaches                                                                                              |
 | :-------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------- |
-| 1 · Boot Sector       | 1-1 First Steps     | Movement and jumping (starter level, unchanged layout)                                                       |
-|                       | 1-2 The Toolkit     | Springs, moving platforms, enemies (starter level)                                                           |
+| 1 · Boot Sector       | 1-1 First Steps     | Movement and jumping (starter layout, plus a mid-level checkpoint)                                           |
+|                       | 1-2 The Toolkit     | Springs, moving platforms, enemies (starter layout, plus a checkpoint)                                       |
 | 2 · Corrupted Network | **2-1 Handshake**   | Flipping, with no hazards: walls that become doors, floors that vanish                                       |
 |                       | **2-2 Packet Loss** | Firewall timing, then the first drone: flip to ghost it                                                      |
 |                       | **2-3 Root Access** | Everything at once: a drone corridor, then a vertical shaft climbed by flipping, and a hidden ✦ secret shard |
 
-Levels 1-1 through 2-3 play in order, with no gaps. Each World 2 level has
-checkpoints and a Decoder.
+Levels 1-1 through 2-3 play in order, with no gaps. Every level has at least
+one checkpoint, and each World 2 level has a Decoder.
 
 ### AI bonus: the Decoder
 
@@ -136,6 +136,8 @@ set the key and model. `.env.local` is git-ignored, and no keys are in `src/`.
   choice is saved.
 - **Game feel:** a brief freeze on death, a glitch burst, a materialize effect
   on respawn, and a camera punch on flip.
+- **Readable hints:** level hints and Decoder hints appear under the HUD bar,
+  not over the floor where you're playing.
 - **Accessibility:** **Assist mode** (`A` in Pause) gives firewalls 1.5× longer
   timings. It is saved between sessions.
 
@@ -208,4 +210,5 @@ so the Decoder runs on its built-in lines there.
 - AI coding assistants were used during development; every change was tested
   and reviewed.
 
-Demo video script: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md).
+Demo video script: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md). Submission summary and
+final checks: [SUBMISSION.md](SUBMISSION.md).

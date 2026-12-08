@@ -118,7 +118,8 @@ export class HudScene extends Phaser.Scene {
     this.setAi(aiStatus.status);
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      // Top of the screen, under the HUD bar: at the bottom it covered the floor.
+      .text(GAME.WIDTH / 2, 104, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
@@ -162,7 +163,9 @@ export class HudScene extends Phaser.Scene {
 
   /** Small proof-of-life for the AI Decoder: online, offline (fallback) or unknown. */
   private setAi(status: AiStatus): void {
-    const label = { online: 'AI ● online', offline: 'AI ○ offline · built-in', unknown: 'AI ◌ …' }[status];
+    const label = { online: 'AI ● online', offline: 'AI ○ offline · built-in', unknown: 'AI ◌ …' }[
+      status
+    ];
     const color = { online: '#7ef2d0', offline: '#8fa3bf', unknown: '#55657d' }[status];
     this.aiText.setText(label).setColor(color);
   }
