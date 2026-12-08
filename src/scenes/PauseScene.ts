@@ -98,6 +98,8 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private resume(): void {
+    // Drop flips and jumps pressed while paused, so they cannot fire on resume.
+    input.clearTransient();
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }

@@ -85,6 +85,9 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Scene fields survive leaving and re-entering the title, so a reset armed
+    // on an earlier visit must not carry over (one R would erase progress).
+    this.resetArmed = false;
     music.stop();
     createBackground(this, resolveTheme('network'), GAME.WIDTH);
     const centerX = GAME.WIDTH / 2;
