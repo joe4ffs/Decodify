@@ -1,5 +1,5 @@
 import { registerEntity } from '@/core/Registry';
-import { Coin } from '@/entities/Coin';
+import { Coin, SecretShard } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -56,6 +56,12 @@ registerEntity('npc.keeper', (scene, spec) => {
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 
 /* Corrupted Signal: see docs/LEVEL_FORMAT.md for every field. */
+
+registerEntity('shard.secret', (scene, spec) =>
+  gameState.hasCollected(Coin.secretIdFor(spec.x, spec.y))
+    ? null
+    : new SecretShard(scene, spec.x, spec.y),
+);
 
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 

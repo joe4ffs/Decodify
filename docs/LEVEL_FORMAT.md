@@ -65,7 +65,7 @@ Objects are placed in tile units and may sit on empty tiles.
 | `id`          | string                         | yes      | Unique. Shown on level-select cards and saved as the key.  |
 | `world`       | number                         | yes      | Groups levels in level select.                             |
 | `name`        | string                         | yes      | Display name.                                              |
-| `theme`       | `"meadow" \| "cave" \| "dusk"` | no       | Defaults to `"meadow"`. Unknown themes fall back silently. |
+| `theme`       | `"meadow" \| "cave" \| "dusk" \| "network"` | no | Defaults to `"meadow"`. `"network"` is the Corrupted Network look: circuit tiles, red spikes, uplink exit, data-rain backdrop. Unknown themes fall back silently. |
 | `tileSize`    | number                         | no       | Defaults to `32`. Change only if you know why.             |
 | `playerStart` | `{ x, y }`                     | yes      | Tile coordinates. Must not be inside a solid tile.         |
 | `legend`      | `{ "<char>": "<kind>" }`       | yes      | Maps map characters to tile kinds.                         |
@@ -173,6 +173,7 @@ passed through untouched — that is how each type gets its own options.
 
 | Type              | Extra fields | Behaviour |
 | ----------------- | ------------ | --------- |
+| `shard.secret`    | —            | Secret shard worth 100, off the main path. Stays collected after a respawn. |
 | `checkpoint`      | —            | Relay node. Touch it to respawn here after a death, in the phase you had when you touched it. Place it on an **empty** tile just above the floor (validated). |
 | `hazard.firewall` | `dir`, `length`, `onMs`, `offMs`, `warnMs`, `offsetMs` | Timed beam, deadly in both phases. Fires right (`"h"`) or down (`"v"`) from its tile for `length` tiles. Cycle: off, then flickering amber warning for the last `warnMs` of the off window, then on for `onMs`. Use `offsetMs` to ripple a row of beams. |
 | `enemy.drone`     | `phase` (required), `dx`, `dy`, `speed` | Packet Drone. Exists only in its `phase`: deadly there, a passable ghost in the other. Flies a fixed back-and-forth path and never collides with terrain. |

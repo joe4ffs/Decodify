@@ -36,6 +36,12 @@ export const TEX = {
   relayOn: 'relay-on',
   drone: 'drone',
   beamNode: 'beam-node',
+  netTop: 'net-top',
+  netFill: 'net-fill',
+  netOneway: 'net-oneway',
+  netSpike: 'net-spike',
+  netGoal: 'net-goal',
+  secretShard: 'secret-shard',
 } as const;
 
 /** Texture key for a phase block, solid (`on`) or materialising outline (`off`). */
@@ -553,7 +559,126 @@ function drawBeamNode(ctx: Ctx): void {
   ctx.fillRect(6, 6, 4, 4);
 }
 
+/* --------------------------------------------------------- network tiles */
+
+/** Circuit board fill: dark panel with faint traces. */
+function drawNetFill(ctx: Ctx): void {
+  ctx.fillStyle = '#16233a';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#0f192b';
+  ctx.fillRect(2, 2, 28, 28);
+  ctx.strokeStyle = 'rgba(34, 230, 255, 0.10)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(4.5, 0);
+  ctx.lineTo(4.5, 12.5);
+  ctx.lineTo(14.5, 12.5);
+  ctx.lineTo(14.5, 32);
+  ctx.moveTo(24.5, 0);
+  ctx.lineTo(24.5, 22.5);
+  ctx.lineTo(32, 22.5);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(34, 230, 255, 0.18)';
+  ctx.fillRect(13, 11, 3, 3);
+  ctx.fillRect(23, 21, 3, 3);
+  ctx.strokeStyle = 'rgba(126, 242, 208, 0.16)';
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+}
+
+/** Exposed top: fill plus a bright edge you can read as "floor". */
+function drawNetTop(ctx: Ctx): void {
+  drawNetFill(ctx);
+  ctx.fillStyle = '#1c2b44';
+  ctx.fillRect(0, 0, 32, 6);
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(0, 0, 32, 2);
+  ctx.fillStyle = 'rgba(126, 242, 208, 0.25)';
+  ctx.fillRect(0, 2, 32, 2);
+}
+
+function drawNetOneway(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#1c2b44';
+  ctx.fillRect(0, 6, 32, 6);
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(0, 6, 32, 2);
+  ctx.fillStyle = 'rgba(126, 242, 208, 0.35)';
+  for (let x = 3; x < 32; x += 8) ctx.fillRect(x, 12, 2, 3);
+}
+
+/** Corrupted spikes: jagged red shards. Same hitbox as the starter spikes. */
+function drawNetSpike(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#2a0f1a';
+  ctx.fillRect(1, 27, 30, 5);
+  for (let i = 0; i < 4; i++) {
+    const x = 1 + i * 7.5;
+    ctx.fillStyle = i % 2 === 0 ? '#ff3b5c' : '#ff6a3d';
+    ctx.beginPath();
+    ctx.moveTo(x, 27);
+    ctx.lineTo(x + 2.5, 13 + (i % 2) * 3);
+    ctx.lineTo(x + 4.5, 19);
+    ctx.lineTo(x + 7.5, 27);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.fillRect(3, 18, 1, 6);
+  ctx.fillRect(18, 18, 1, 6);
+}
+
+/** Uplink: the exit. A frame with a column of light. */
+function drawNetGoal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 96);
+  const grad = ctx.createLinearGradient(0, 0, 0, 96);
+  grad.addColorStop(0, 'rgba(126, 242, 208, 0)');
+  grad.addColorStop(1, 'rgba(126, 242, 208, 0.55)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(8, 8, 16, 84);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(15, 10, 2, 82);
+  ctx.fillStyle = '#1c2b44';
+  ctx.fillRect(4, 0, 4, 96);
+  ctx.fillRect(24, 0, 4, 96);
+  ctx.fillRect(4, 0, 24, 6);
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(4, 0, 24, 2);
+  ctx.fillRect(4, 90, 24, 6);
+  for (let y = 14; y < 90; y += 14) {
+    ctx.fillStyle = y % 28 === 0 ? '#22e6ff' : '#ff2bd6';
+    ctx.fillRect(5, y, 2, 4);
+    ctx.fillRect(25, y + 7, 2, 4);
+  }
+}
+
+/** The secret shard: a split diamond, half SIGNAL half NOISE. */
+function drawSecretShard(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.fillStyle = '#22e6ff';
+  ctx.beginPath();
+  ctx.moveTo(12, 1);
+  ctx.lineTo(12, 23);
+  ctx.lineTo(3, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ff2bd6';
+  ctx.beginPath();
+  ctx.moveTo(12, 1);
+  ctx.lineTo(21, 12);
+  ctx.lineTo(12, 23);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillRect(11, 4, 2, 16);
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
+  makeCanvas(scene, TEX.netTop, 32, 32, drawNetTop);
+  makeCanvas(scene, TEX.netFill, 32, 32, drawNetFill);
+  makeCanvas(scene, TEX.netOneway, 32, 32, drawNetOneway);
+  makeCanvas(scene, TEX.netSpike, 32, 32, drawNetSpike);
+  makeCanvas(scene, TEX.netGoal, 32, 96, drawNetGoal);
+  makeCanvas(scene, TEX.secretShard, 24, 24, drawSecretShard);
   makeCanvas(scene, TEX.relayOff, 32, 48, (ctx) => drawRelay(ctx, false));
   makeCanvas(scene, TEX.relayOn, 32, 48, (ctx) => drawRelay(ctx, true));
   makeCanvas(scene, TEX.drone, 32, 32, drawDrone);

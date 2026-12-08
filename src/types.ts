@@ -62,7 +62,7 @@ export interface LevelDef {
   startPhase?: Phase;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'network';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -71,6 +71,10 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Backdrop style. Defaults to `hills` (the starter's parallax hills). */
+  backdrop?: 'hills' | 'network';
+  /** Optional texture keys that replace the starter tiles for this theme. */
+  tiles?: { top?: string; fill?: string; oneway?: string; spike?: string; goal?: string };
 }
 
 /** Payloads for the global event bus. Add your own events here. */

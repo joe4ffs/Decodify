@@ -7,8 +7,8 @@ import type { GameScene } from '@/scenes/GameScene';
 export class Spikes extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.StaticBody;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.spike);
+  constructor(scene: GameScene, x: number, y: number, texture: string = TEX.spike) {
+    super(scene, x, y, texture);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.setDepth(DEPTH.hazards);

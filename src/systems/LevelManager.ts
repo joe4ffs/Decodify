@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { resolveTheme } from '@/config/theme';
 import { createEntity } from '@/core/Registry';
 import { TEX, phaseTexture } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
@@ -93,6 +94,13 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const custom = resolveTheme(this.def.theme).tiles ?? {};
+    const tiles = {
+      top: custom.top ?? TEX.tileGrass,
+      fill: custom.fill ?? TEX.tileDirt,
+      oneway: custom.oneway ?? TEX.tileOneway,
+      spike: custom.spike ?? TEX.spike,
+    };
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -106,15 +114,15 @@ export class LevelManager {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .image(px, py, exposedTop ? tiles.top : tiles.fill)
               .setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add.image(px, py, tiles.oneway).setDepth(DEPTH.oneway);
             break;
           case 'spike':
-            this.spawned.push(new Spikes(this.scene, px, py));
+            this.spawned.push(new Spikes(this.scene, px, py, tiles.spike));
             break;
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));

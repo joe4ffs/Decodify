@@ -32,6 +32,23 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0x4b4e73,
     accent: 0x8f7bd8,
   },
+  /** World 2, the Corrupted Network: dark panels, circuit tiles, data rain. */
+  network: {
+    sky: 0x070b14,
+    hillFar: 0x0e1730,
+    hillNear: 0x141f3a,
+    cloud: 0x22e6ff,
+    accent: 0x7ef2d0,
+    backdrop: 'network',
+    // Keys match TEX in src/core/textures.ts (kept as strings to avoid an import cycle).
+    tiles: {
+      top: 'net-top',
+      fill: 'net-fill',
+      oneway: 'net-oneway',
+      spike: 'net-spike',
+      goal: 'net-goal',
+    },
+  },
   dusk: {
     sky: 0x3b2b57,
     hillFar: 0x5b3f74,

@@ -1,6 +1,9 @@
 import { bus } from '@/core/EventBus';
 import type { Phase } from '@/types';
 
+/** Pickup ids starting with this are secret shards. */
+export const SECRET_PREFIX = 'secret:';
+
 /** Where the player comes back after a death. Pixel coordinates. */
 export interface CheckpointState {
   /** Stable id (the checkpoint's tile position), so a rebuilt level can show it as active. */
@@ -43,6 +46,13 @@ class GameState {
   /** Coins collected in the current level attempt. */
   get levelCoins(): number {
     return this.collected.size;
+  }
+
+  /** Secret shards collected in the current level attempt. */
+  get levelSecrets(): number {
+    let count = 0;
+    for (const id of this.collected) if (id.startsWith(SECRET_PREFIX)) count += 1;
+    return count;
   }
 
   /** Coins across the run (finished levels plus this attempt). */

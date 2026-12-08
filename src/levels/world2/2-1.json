@@ -2,7 +2,7 @@
   "id": "2-1",
   "world": 2,
   "name": "Handshake",
-  "theme": "cave",
+  "theme": "network",
   "startPhase": "signal",
   "playerStart": {
     "x": 3,

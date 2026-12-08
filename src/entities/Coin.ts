@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { SECRET_PREFIX } from '@/systems/GameState';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
@@ -15,10 +16,20 @@ export class Coin extends Phaser.Physics.Arcade.Image {
   collected = false;
   /** Stable id (spawn position) so a respawned level knows it was taken. */
   readonly id: string;
+  /** Score for picking it up. */
+  points = 10;
+  /** Secret pickups get a louder celebration and are saved per level. */
+  secret = false;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.coin);
-    this.id = Coin.idFor(x, y);
+  constructor(
+    scene: GameScene,
+    x: number,
+    y: number,
+    texture: string = TEX.coin,
+    id: string = Coin.idFor(x, y),
+  ) {
+    super(scene, x, y, texture);
+    this.id = id;
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -47,6 +58,11 @@ export class Coin extends Phaser.Physics.Arcade.Image {
     return `coin:${x},${y}`;
   }
 
+  /** Stable id for a secret shard spawned at this pixel position. */
+  static secretIdFor(x: number, y: number): string {
+    return `${SECRET_PREFIX}${x},${y}`;
+  }
+
   collect(): boolean {
     if (this.collected) return false;
     this.collected = true;
@@ -61,5 +77,19 @@ export class Coin extends Phaser.Physics.Arcade.Image {
       onComplete: () => this.destroy(),
     });
     return true;
+  }
+}
+
+/**
+ * A secret shard: half SIGNAL, half NOISE. Hidden off the main path, worth
+ * 100, and remembered per level in the save.
+ */
+export class SecretShard extends Coin {
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, TEX.secretShard, Coin.secretIdFor(x, y));
+    this.points = 100;
+    this.secret = true;
+    this.body.setSize(20, 20).setOffset(2, 2);
+    scene.tweens.add({ targets: this, angle: { from: -8, to: 8 }, duration: 500, yoyo: true, repeat: -1 });
   }
 }

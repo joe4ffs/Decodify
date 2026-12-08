@@ -306,7 +306,14 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
-    gameState.collect(coin.id);
+    gameState.collect(coin.id, coin.points);
+    if (coin.secret) {
+      this.burst(coin.x, coin.y, PHASE_COLORS.signal.hex, 10);
+      this.burst(coin.x, coin.y, PHASE_COLORS.noise.hex, 10);
+      this.cameras.main.flash(120, 255, 255, 255, true);
+      bus.emit('toast', { text: 'SECRET SHARD DECRYPTED  +100' });
+      return;
+    }
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 

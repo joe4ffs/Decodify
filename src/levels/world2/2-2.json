@@ -2,7 +2,7 @@
   "id": "2-2",
   "world": 2,
   "name": "Packet Loss",
-  "theme": "cave",
+  "theme": "network",
   "startPhase": "signal",
   "playerStart": {
     "x": 3,
