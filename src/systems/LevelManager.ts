@@ -113,9 +113,7 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? tiles.top : tiles.fill)
-              .setDepth(DEPTH.tiles);
+            this.scene.add.image(px, py, exposedTop ? tiles.top : tiles.fill).setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
@@ -173,7 +171,8 @@ export class LevelManager {
     for (const kind of ['signal', 'noise'] as const) {
       const active = kind === phase;
       for (const child of this.phaseGroups[kind].getChildren()) {
-        const body = (child as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody;
+        const body = (child as Phaser.GameObjects.Rectangle)
+          .body as Phaser.Physics.Arcade.StaticBody;
         body.enable = active;
         body.checkCollision.none = !active;
       }

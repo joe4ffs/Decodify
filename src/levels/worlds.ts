@@ -26,10 +26,7 @@ export const WORLDS: World[] = [
   {
     id: 1,
     name: 'Boot Sector',
-    levels: [
-      level11 as unknown as LevelDef,
-      level12 as unknown as LevelDef,
-    ],
+    levels: [level11 as unknown as LevelDef, level12 as unknown as LevelDef],
   },
   {
     id: 2,

@@ -1,5 +1,6 @@
 import { aiConfigured, askJson } from './client';
 import { aiStatus } from './status';
+import type { HintReason } from '@/systems/HintTracker';
 import { fallbackHint, fallbackLines, type HazardKind, type Situation } from './fallbacks';
 
 /**
@@ -73,9 +74,15 @@ const SYSTEM = [
   `each under ${MAX_LINE_LENGTH - 10} characters, plain text, no emoji, no markdown.`,
 ].join(' ');
 
-export function dialoguePrompt(run: RunSnapshot, situation: Situation): string {
+export function dialoguePrompt(
+  run: RunSnapshot,
+  situation: Situation,
+  post: string[] = [],
+): string {
   return JSON.stringify({
     task: 'Speak to the player as they reach you. React to their run.',
+    // What this Decoder teaches at its spot, so its lines stay on topic.
+    ...(post.length > 0 ? { yourPost: post } : {}),
     situation,
     level: run.levelName,
     deaths: run.deaths,
@@ -85,14 +92,16 @@ export function dialoguePrompt(run: RunSnapshot, situation: Situation): string {
   });
 }
 
-export function hintPrompt(
-  run: RunSnapshot,
-  hazard: HazardKind,
-  reason: 'deaths' | 'stalled',
-): string {
+const HINT_REASONS: Record<HintReason, string> = {
+  deaths: 'died 3+ times in the same area',
+  stalled: 'no progress for 45 seconds',
+  asked: 'the player pressed H to ask for a hint here',
+};
+
+export function hintPrompt(run: RunSnapshot, hazard: HazardKind, reason: HintReason): string {
   return JSON.stringify({
     task: 'The player is stuck. Give ONE concrete, actionable tip (1 line).',
-    reason: reason === 'deaths' ? 'died 3+ times in the same area' : 'no progress for 45 seconds',
+    reason: HINT_REASONS[reason],
     nearbyHazard: hazard,
     level: run.levelName,
     deaths: run.deaths,
@@ -150,13 +159,15 @@ export class DecoderService {
     apply: (lines: string[]) => void,
     isAlive: () => boolean,
     authored: string[] = [],
+    /** Identifies this Decoder (e.g. its tile), so two in one level keep their own lines. */
+    speaker = '',
   ): string[] {
     const situation = situationFor(run);
-    const key = `line:${run.levelId}:${situation}`;
+    const key = `line:${run.levelId}:${speaker}:${situation}`;
     const cached = this.cache.get(key);
     if (cached) return [...cached];
 
-    this.request(key, dialoguePrompt(run, situation), (lines) => {
+    this.request(key, dialoguePrompt(run, situation, authored), (lines) => {
       if (isAlive()) apply(lines);
     });
     // Nothing notable yet: the level designer's own lines are the best fallback.
@@ -171,7 +182,7 @@ export class DecoderService {
   hint(
     run: RunSnapshot,
     hazard: HazardKind,
-    reason: 'deaths' | 'stalled',
+    reason: HintReason,
     apply: (text: string) => void,
     isAlive: () => boolean,
   ): string {

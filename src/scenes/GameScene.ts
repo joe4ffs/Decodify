@@ -37,6 +37,10 @@ const RESPAWN_GRACE_MS = 700;
 const RESPAWN_DELAY_MS = 650;
 /** Freeze-frame on death so the hit reads, ms. */
 const HITSTOP_MS = 70;
+/** At most one 'flip blocked' explanation per this many ms. */
+const DENY_TIP_GAP_MS = 4000;
+/** Minimum gap between two H hint requests. */
+const ASK_GAP_MS = 2500;
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -81,6 +85,8 @@ export class GameScene extends Phaser.Scene {
   private hintsEnabled = false;
 
   private finished = false;
+  private nextDenyTipAt = 0;
+  private nextAskAt = 0;
   private dying = false;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -269,6 +275,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
+    this.input.keyboard?.on('keydown-H', () => this.askForHint());
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
@@ -306,6 +313,13 @@ export class GameScene extends Phaser.Scene {
     } else if (result === 'blocked') {
       bus.emit('phase:denied', { phase: this.phase.phase });
       sfx.play('deny');
+      // Explain the buzz, but not on every mash.
+      if (time >= this.nextDenyTipAt) {
+        this.nextDenyTipAt = time + DENY_TIP_GAP_MS;
+        bus.emit('toast', {
+          text: 'Flip blocked: a block would appear inside you. Step clear first.',
+        });
+      }
       this.cameras.main.shake(90, 0.004);
       this.player.setTint(0xff4d6d);
       this.time.delayedCall(120, () => this.player.clearTint());
@@ -338,7 +352,9 @@ export class GameScene extends Phaser.Scene {
     checkpoint.light();
     this.burst(checkpoint.x, checkpoint.y - 36, 0x7ef2d0, 12);
     bus.emit('checkpoint:reached', { x: checkpoint.spawnX, y: checkpoint.spawnY });
-    bus.emit('toast', { text: 'Relay synced. You will respawn here.' });
+    bus.emit('toast', {
+      text: `Relay synced. You will return here in ${PHASE_COLORS[this.phase.phase].label}.`,
+    });
   }
 
   private handleCoin(coin: Coin): void {
@@ -534,6 +550,7 @@ export class GameScene extends Phaser.Scene {
         },
         () => npc.active,
         npc.authored,
+        `${Math.floor(npc.x / GAME.TILE_SIZE)},${Math.floor(npc.y / GAME.TILE_SIZE)}`,
       );
       npc.setLines(lines);
       this.time.delayedCall(900, () => {
@@ -549,9 +566,14 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** True while this scene still shows the level the hint was made for. */
+  /**
+   * True while this scene still shows the same attempt the hint was made for.
+   * `R` restarts reuse this scene object, so the level id alone is not enough.
+   */
   private hintStillRelevant(levelId: string): () => boolean {
-    return () => this.sys.isActive() && gameState.currentLevelId === levelId;
+    const attempt = gameState.attempt;
+    return () =>
+      this.sys.isActive() && gameState.currentLevelId === levelId && gameState.attempt === attempt;
   }
 
   private considerDeathHint(cause: HazardKind): void {
@@ -567,6 +589,30 @@ export class GameScene extends Phaser.Scene {
       (text) => this.showHint(text),
       this.hintStillRelevant(this.levelDef.id),
     );
+  }
+
+  /**
+   * H: ask the Decoder for a hint about the hazard nearest the player. The
+   * built-in hint shows at once; an AI-written one replaces it if it arrives.
+   */
+  private askForHint(): void {
+    if (this.finished || this.dying) return;
+    if (!this.hintsEnabled) {
+      bus.emit('toast', { text: 'No Decoder in this node yet. Hints start in The Toolkit.' });
+      return;
+    }
+    if (this.time.now < this.nextAskAt) return;
+    this.nextAskAt = this.time.now + ASK_GAP_MS;
+    const tileX = Math.floor(this.player.x / GAME.TILE_SIZE);
+    const tileY = Math.floor(this.player.y / GAME.TILE_SIZE);
+    const text = decoder.hint(
+      this.snapshot(),
+      hazardNear(this.levelDef, tileX, tileY),
+      'asked',
+      (fresh) => this.showHint(fresh),
+      this.hintStillRelevant(this.levelDef.id),
+    );
+    this.showHint(text);
   }
 
   private checkStall(): void {

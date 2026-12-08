@@ -13,13 +13,7 @@ const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 /** Cipher Phase flip. */
 const FLIP_KEYS = ['KeyX', 'ShiftLeft', 'ShiftRight'];
 
-const CAPTURED = new Set([
-  ...LEFT_KEYS,
-  ...RIGHT_KEYS,
-  ...DOWN_KEYS,
-  ...JUMP_KEYS,
-  ...FLIP_KEYS,
-]);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...FLIP_KEYS]);
 
 export type TouchAction = 'left' | 'right' | 'jump' | 'flip';
 

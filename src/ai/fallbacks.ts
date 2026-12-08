@@ -58,7 +58,7 @@ export const FALLBACK_LINES: Record<Situation, string[]> = {
 /** Hints shown when the player is stuck near a kind of hazard. */
 export const FALLBACK_HINTS: Record<HazardKind, string[]> = {
   beam: [
-    "Firewalls flicker amber before they fire. Move on the flicker's end, not its start.",
+    'Amber means the beam fires next. Cross right after it switches off.',
     'Count one full firewall cycle from safety, then go right as it shuts off.',
   ],
   drone: [

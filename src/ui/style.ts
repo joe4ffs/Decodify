@@ -70,7 +70,10 @@ export function glitchText(
         const hard = Math.random() < 0.06;
         const spread = (hard ? 9 : 2.5) * intensity;
         cyan.setPosition(x - spread + Math.random() * 1.5, y + (hard ? Math.random() * 4 - 2 : 0));
-        magenta.setPosition(x + spread - Math.random() * 1.5, y - (hard ? Math.random() * 4 - 2 : 0));
+        magenta.setPosition(
+          x + spread - Math.random() * 1.5,
+          y - (hard ? Math.random() * 4 - 2 : 0),
+        );
         main.setX(hard ? x + (Math.random() * 6 - 3) * intensity : x);
       },
     });

@@ -167,9 +167,11 @@ export class SaveManager {
 
     return {
       newBestTime:
-        entry.timeMs !== undefined && (previous?.timeMs === undefined || entry.timeMs < previous.timeMs),
+        entry.timeMs !== undefined &&
+        (previous?.timeMs === undefined || entry.timeMs < previous.timeMs),
       newFewestDeaths:
-        entry.deaths !== undefined && (previous?.deaths === undefined || entry.deaths < previous.deaths),
+        entry.deaths !== undefined &&
+        (previous?.deaths === undefined || entry.deaths < previous.deaths),
     };
   }
 

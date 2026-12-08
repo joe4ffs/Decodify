@@ -5,6 +5,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
 import { Checkpoint } from '@/entities/Checkpoint';
+import { PromptZone } from '@/entities/PromptZone';
 import { DecoderNpc } from '@/entities/DecoderNpc';
 import { FirewallBeam } from '@/entities/FirewallBeam';
 import { PacketDrone } from '@/entities/PacketDrone';
@@ -66,11 +67,27 @@ registerEntity('shard.secret', (scene, spec) =>
 );
 
 // The AI Decoder. `lines` are the authored fallback; see src/ai/decoder.ts.
-registerEntity('npc.decoder', (scene, spec) =>
-  new DecoderNpc(scene, spec.x, spec.y, Array.isArray(spec.lines) ? spec.lines.map(String) : []),
+registerEntity(
+  'npc.decoder',
+  (scene, spec) =>
+    new DecoderNpc(scene, spec.x, spec.y, Array.isArray(spec.lines) ? spec.lines.map(String) : []),
 );
 
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+// A one-time tip shown when the player reaches a spot. See entities/PromptZone.ts.
+registerEntity(
+  'trigger.prompt',
+  (scene, spec) =>
+    new PromptZone(
+      scene,
+      spec.x,
+      spec.y,
+      String(spec.text ?? ''),
+      Number(spec.w ?? 1),
+      Number(spec.h ?? 5),
+    ),
+);
 
 registerEntity('hazard.firewall', (scene, spec) => {
   return new FirewallBeam(scene, spec.x, spec.y, {

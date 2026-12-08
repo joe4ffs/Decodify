@@ -125,7 +125,7 @@ export class ResultScene extends Phaser.Scene {
 
     if (!next) {
       this.add
-        .text(cx, buttonY + 48, 'ROOT ACCESS GRANTED. The network is clean. Thanks for playing.', {
+        .text(cx, buttonY + 48, endingLine(data), {
           fontFamily: GAME.MONO,
           fontSize: '13px',
           color: UI.accentCss,
@@ -170,4 +170,15 @@ export class ResultScene extends Phaser.Scene {
     gameState.reset();
     this.scene.start(SCENES.LEVEL_SELECT);
   }
+}
+
+/** The last level's closing line: a quiet nudge if the secret is still out there. */
+export function endingLine(data: RunResult): string {
+  if (data.secretsTotal > 0 && data.secrets >= data.secretsTotal) {
+    return 'ROOT ACCESS GRANTED. Hidden shard recovered: full signal restored. Thanks for playing.';
+  }
+  if (data.secretsTotal > 0) {
+    return 'ROOT ACCESS GRANTED. The network is clean, but one shard is still out there.';
+  }
+  return 'ROOT ACCESS GRANTED. The network is clean. Thanks for playing.';
 }

@@ -11,8 +11,8 @@ works fully offline with built-in lines.
 
 ## Highlights
 
-- Cipher Phase: flip SIGNAL/NOISE; flips that would trap you are refused, so
-  you can never get stuck.
+- Cipher Phase: flip SIGNAL/NOISE; a flip that would put you inside a block is
+  refused, and checkpoints keep every mistake cheap.
 - Three new levels: Handshake, Packet Loss and Root Access, following both
   starter levels with no gaps.
 - New hazards: Firewall Beam (amber warning, then fires) and Packet Drone
@@ -22,8 +22,9 @@ works fully offline with built-in lines.
 - Sound effects and phase-reactive music synthesized live, art drawn in code,
   a hero that glows in the current phase colour, Assist mode, mute with `M`, and
   `U` unlocks every level for judges.
-- AI bonus: the Decoder writes run-aware dialogue and hints, and shows its
-  online/offline status. The game is fully playable with the gateway off.
+- AI bonus: the Decoder writes run-aware dialogue and hints (also on demand
+  with `H`), shows its online/offline status, and keeps the API key on the
+  server side. The game is fully playable with the gateway off.
 
 ## Deliverables
 

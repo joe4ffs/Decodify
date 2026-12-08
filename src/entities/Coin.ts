@@ -90,6 +90,12 @@ export class SecretShard extends Coin {
     this.points = 100;
     this.secret = true;
     this.body.setSize(20, 20).setOffset(2, 2);
-    scene.tweens.add({ targets: this, angle: { from: -8, to: 8 }, duration: 500, yoyo: true, repeat: -1 });
+    scene.tweens.add({
+      targets: this,
+      angle: { from: -8, to: 8 },
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+    });
   }
 }

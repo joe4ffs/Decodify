@@ -117,12 +117,14 @@ describe('validateLevel', () => {
     });
 
     it('rejects bad firewall timing and shape', () => {
-      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, dir: 'diagonal' })).toContain('`dir`');
+      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, dir: 'diagonal' })).toContain(
+        '`dir`',
+      );
       expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, length: 0 })).toContain('`length`');
       expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, onMs: 10 })).toContain('`onMs`');
-      expect(
-        errorsFor({ type: 'hazard.firewall', x: 1, y: 1, offMs: 500, warnMs: 900 }),
-      ).toContain('`warnMs`');
+      expect(errorsFor({ type: 'hazard.firewall', x: 1, y: 1, offMs: 500, warnMs: 900 })).toContain(
+        '`warnMs`',
+      );
     });
 
     it('requires a valid phase on drones', () => {
@@ -142,5 +144,32 @@ describe('validateLevel', () => {
       });
       expect(validateLevel(phased).errors.join('\n')).toContain('"signal"');
     });
+  });
+});
+
+describe('trigger.prompt rules', () => {
+  const base = (objects: unknown[]) => ({
+    id: 't',
+    world: 9,
+    name: 'T',
+    theme: 'network',
+    playerStart: { x: 1, y: 1 },
+    legend: { '#': 'solid' },
+    map: ['.....', '.....', '#####'],
+    objects: [{ type: 'goal', x: 3, y: 1 }, ...objects],
+  });
+
+  it('accepts a short prompt', () => {
+    const result = validateLevel(base([{ type: 'trigger.prompt', x: 2, y: 1, text: 'Flip now.' }]));
+    expect(result.errors).toEqual([]);
+  });
+
+  it('rejects an empty or overlong prompt', () => {
+    const empty = validateLevel(base([{ type: 'trigger.prompt', x: 2, y: 1, text: ' ' }]));
+    const long = validateLevel(
+      base([{ type: 'trigger.prompt', x: 2, y: 1, text: 'x'.repeat(91) }]),
+    );
+    expect(empty.errors.join()).toContain('text');
+    expect(long.errors.join()).toContain('at most 90');
   });
 });

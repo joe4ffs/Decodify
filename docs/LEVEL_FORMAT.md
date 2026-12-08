@@ -60,19 +60,19 @@ Objects are placed in tile units and may sit on empty tiles.
 
 ## Top-level fields
 
-| Field         | Type                           | Required | Notes                                                      |
-| ------------- | ------------------------------ | -------- | ---------------------------------------------------------- |
-| `id`          | string                         | yes      | Unique. Shown on level-select cards and saved as the key.  |
-| `world`       | number                         | yes      | Groups levels in level select.                             |
-| `name`        | string                         | yes      | Display name.                                              |
-| `theme`       | `"meadow" \| "cave" \| "dusk" \| "network"` | no | Defaults to `"meadow"`. `"network"` is the Corrupted Network look: circuit tiles, red spikes, uplink exit, data-rain backdrop. Unknown themes fall back silently. |
-| `tileSize`    | number                         | no       | Defaults to `32`. Change only if you know why.             |
-| `playerStart` | `{ x, y }`                     | yes      | Tile coordinates. Must not be inside a solid tile.         |
-| `legend`      | `{ "<char>": "<kind>" }`       | yes      | Maps map characters to tile kinds.                         |
-| `map`         | string[]                       | yes      | Rows of equal length. Max 400×400.                         |
-| `objects`     | object[]                       | no       | Everything that is not a tile.                             |
-| `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
-| `startPhase`  | `"signal" \| "noise"`          | no       | Cipher Phase at level start. Defaults to `"signal"`.       |
+| Field         | Type                                        | Required | Notes                                                                                                                                                             |
+| ------------- | ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | string                                      | yes      | Unique. Shown on level-select cards and saved as the key.                                                                                                         |
+| `world`       | number                                      | yes      | Groups levels in level select.                                                                                                                                    |
+| `name`        | string                                      | yes      | Display name.                                                                                                                                                     |
+| `theme`       | `"meadow" \| "cave" \| "dusk" \| "network"` | no       | Defaults to `"meadow"`. `"network"` is the Corrupted Network look: circuit tiles, red spikes, uplink exit, data-rain backdrop. Unknown themes fall back silently. |
+| `tileSize`    | number                                      | no       | Defaults to `32`. Change only if you know why.                                                                                                                    |
+| `playerStart` | `{ x, y }`                                  | yes      | Tile coordinates. Must not be inside a solid tile.                                                                                                                |
+| `legend`      | `{ "<char>": "<kind>" }`                    | yes      | Maps map characters to tile kinds.                                                                                                                                |
+| `map`         | string[]                                    | yes      | Rows of equal length. Max 400×400.                                                                                                                                |
+| `objects`     | object[]                                    | no       | Everything that is not a tile.                                                                                                                                    |
+| `hint`        | string                                      | no       | Toast shown for a few seconds on entry.                                                                                                                           |
+| `startPhase`  | `"signal" \| "noise"`                       | no       | Cipher Phase at level start. Defaults to `"signal"`.                                                                                                              |
 
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
@@ -89,13 +89,13 @@ Validation rules are enforced by `npm run validate`; see
 
 ### Built-in tile kinds
 
-| Kind     | Default char | Collision                                  | Drawn as          |
-| -------- | ------------ | ------------------------------------------ | ----------------- |
-| `solid`  | `#`          | Solid on all sides.                        | Grass-topped dirt |
-| `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
-| `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
-| `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
-| `signal` | `A`          | Solid only while the world is in SIGNAL.   | Cyan block / outline |
+| Kind     | Default char | Collision                                  | Drawn as                |
+| -------- | ------------ | ------------------------------------------ | ----------------------- |
+| `solid`  | `#`          | Solid on all sides.                        | Grass-topped dirt       |
+| `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform           |
+| `spike`  | `^`          | No collision; kills on overlap.            | Spikes                  |
+| `spring` | `S`          | No collision; launches the player upward.  | Bounce pad              |
+| `signal` | `A`          | Solid only while the world is in SIGNAL.   | Cyan block / outline    |
 | `noise`  | `B`          | Solid only while the world is in NOISE.    | Magenta block / outline |
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
@@ -171,18 +171,21 @@ passed through untouched — that is how each type gets its own options.
 
 ### Corrupted Signal types
 
-| Type              | Extra fields | Behaviour |
-| ----------------- | ------------ | --------- |
-| `shard.secret`    | —            | Secret shard worth 100, off the main path. Stays collected after a respawn. |
-| `checkpoint`      | —            | Relay node. Touch it to respawn here after a death, in the phase you had when you touched it. Place it on an **empty** tile just above the floor (validated). |
+| Type              | Extra fields                                           | Behaviour                                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shard.secret`    | —                                                      | Secret shard worth 100, off the main path. Stays collected after a respawn.                                                                                                                                                                              |
+| `checkpoint`      | —                                                      | Relay node. Touch it to respawn here after a death, in the phase you had when you touched it. Place it on an **empty** tile just above the floor (validated).                                                                                            |
 | `hazard.firewall` | `dir`, `length`, `onMs`, `offMs`, `warnMs`, `offsetMs` | Timed beam, deadly in both phases. Fires right (`"h"`) or down (`"v"`) from its tile for `length` tiles. Cycle: off, then flickering amber warning for the last `warnMs` of the off window, then on for `onMs`. Use `offsetMs` to ripple a row of beams. |
-| `enemy.drone`     | `phase` (required), `dx`, `dy`, `speed` | Packet Drone. Exists only in its `phase`: deadly there, a passable ghost in the other. Flies a fixed back-and-forth path and never collides with terrain. |
+| `enemy.drone`     | `phase` (required), `dx`, `dy`, `speed`                | Packet Drone. Exists only in its `phase`: deadly there, a passable ghost in the other. Flies a fixed back-and-forth path and never collides with terrain.                                                                                                |
+| `trigger.prompt`  | `text` (required, ≤ 90 chars), `w`, `h`                | Invisible zone that shows `text` as a one-time `▸` tip when the player enters it. `w` tiles wide, reaching `h` tiles up from its tile (defaults 1 and 5). Shown once per attempt: respawns don't repeat it. Place it where a new skill is first needed.  |
 
 ```json
 { "type": "checkpoint", "x": 31, "y": 14 },
 { "type": "hazard.firewall", "x": 37, "y": 10, "dir": "v", "length": 5,
   "onMs": 900, "offMs": 1500, "warnMs": 500, "offsetMs": 600 },
-{ "type": "enemy.drone", "x": 65, "y": 14, "phase": "signal", "dx": 6, "speed": 110 }
+{ "type": "enemy.drone", "x": 65, "y": 14, "phase": "signal", "dx": 6, "speed": 110 },
+{ "type": "trigger.prompt", "x": 62, "y": 14, "w": 2, "h": 4,
+  "text": "This drone is solid only in SIGNAL. Flip to NOISE and walk through it." }
 ```
 
 Defaults: firewall `dir: "h"`, `length: 3`, `onMs: 1200`, `offMs: 1600`,

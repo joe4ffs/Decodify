@@ -44,8 +44,8 @@ get right that way.
 
 > "Cyan SIGNAL and magenta NOISE share the same space, but only one is solid.
 > X flips them: walls become doors, and floors disappear. The other phase is
-> always visible, and the game refuses any flip that would trap you, so you
-> can never get stuck."
+> always visible, and the game refuses any flip that would put you inside a
+> block."
 
 ## 0:35 to 1:15 · Levels and hazards
 
@@ -83,19 +83,23 @@ ledges, then the hidden ✦ shard and its chime.
 
 ## 1:30 to 2:00 · AI: the Decoder (online)
 
-**On screen** (`npm run ai:mock` and `npm run dev:mock`, or a real gateway):
+**On screen.** Best: a real model (`AI_API_KEY` in `.env.local`, then
+`npm run dev`). If you only have the mock (`npm run ai:mock` + `npm run dev:mock`),
+add a caption: **"Mock gateway: shows the integration, not a real model."**
+Mock replies start with `[mock]`.
 
 1. Enter 2-2. Zoom in on the HUD badge `AI ● online`.
 2. The Decoder speaks on its own. Show a line from the model.
-3. Die three times at the firewall. On respawn, a `◆ DECODER` hint about beams
-   appears at the top of the screen.
+3. Walk to the first firewall and press **H**. The built-in hint appears at
+   once; a moment later the model's hint replaces it.
+4. Optional: die three times at the firewall to show the automatic hint.
 
 **Voice-over:**
 
 > "This is the Decoder, our AI feature. It reads your run: deaths, time
-> against par, whether you've flipped yet. Die three times in one place, or
-> stall, and it gives you one hint about the hazard that's actually killing
-> you."
+> against par, whether you've flipped yet. Press H and it gives a hint about
+> the hazard right in front of you: an instant built-in one, then the model's.
+> Die three times in one place and it steps in by itself."
 
 ## 2:00 to 2:30 · AI: offline, on purpose
 

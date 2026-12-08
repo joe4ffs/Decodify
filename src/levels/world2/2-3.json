@@ -162,6 +162,14 @@
       "speed": 90
     },
     {
+      "type": "trigger.prompt",
+      "x": 61,
+      "y": 6,
+      "w": 2,
+      "h": 4,
+      "text": "Root shell ahead. The flip that lands you on magenta also wakes the magenta drone."
+    },
+    {
       "type": "goal",
       "x": 87,
       "y": 6

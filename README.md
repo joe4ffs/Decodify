@@ -41,6 +41,7 @@ all of World 2.
 | **Flip Cipher Phase (SIGNAL ⇄ NOISE)**   | **`X` or `Shift`**            |
 | Pause                                    | `Esc` or `P`                  |
 | Restart level                            | `R`                           |
+| Ask the Decoder for a hint               | `H`                           |
 | Mute / unmute (anywhere)                 | `M`                           |
 | Assist mode: slower firewalls (in Pause) | `A`                           |
 | Unlock all levels (Level Select)         | `U`                           |
@@ -107,6 +108,9 @@ The Decoder is an NPC in every World 2 level.
 - **Adaptive hints.** After 3 deaths, or 45 s without progress in the same
   area, you get one `◆ DECODER` hint about the hazard nearest to you: firewall,
   drone, phase blocks or spikes.
+- **Hints on demand.** Press `H` at any time to ask the Decoder about the spot
+  you're in. The built-in hint shows instantly; with the AI on, the model's
+  hint replaces it a moment later.
 - **Live status.** The HUD shows `AI ● online`, `AI ○ offline · built-in`
   (gateway down) or `AI ○ built-in` (no AI configured). The Pause screen says
   the same in words.
@@ -131,9 +135,10 @@ and `npm run dev:mock` in two terminals. Replies then start with `[mock]`.
 
 To use a real model, copy `.env.example` to `.env.local`, point
 `FREELLMAPI_URL` at FreeLLMAPI or any OpenAI-compatible `/v1` endpoint, and
-set the key and model. The game only calls the AI when a key is set (or
-`VITE_AI_ENABLED=true` for a keyless gateway). `.env.local` is git-ignored,
-and no keys are in `src/`.
+put your key in `AI_API_KEY`. The key stays on the server: the dev proxy
+attaches it to each request, so it never appears in the page. The game only
+calls the AI when `AI_API_KEY` is set (or `VITE_AI_ENABLED=true` for a
+keyless gateway). `.env.local` is git-ignored, and no keys are in `src/`.
 
 ### Polish
 
@@ -150,6 +155,10 @@ and no keys are in `src/`.
   on respawn, and a camera punch on flip.
 - **Readable hints:** level hints and Decoder hints appear under the HUD bar,
   not over the floor where you're playing.
+- **Teaching at the right moment:** one-time `▸` prompts appear exactly where a
+  new skill is needed: the first mid-air flip, the stepping stones over
+  spikes, the first drone and the finale. A refused flip says why, and each
+  checkpoint tells you which phase you'll return in.
 - **Accessibility:** **Assist mode** (`A` in Pause) gives firewalls 1.5× longer
   timings. It is saved between sessions.
 

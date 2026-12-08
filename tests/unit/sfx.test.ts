@@ -3,7 +3,10 @@ import { MUTE_KEY, MuteSetting, sfx } from '@/core/sfx';
 
 function storage() {
   const data = new Map<string, string>();
-  return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+  };
 }
 
 describe('sound', () => {

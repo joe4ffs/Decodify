@@ -44,6 +44,10 @@ class GameState {
   /** A hint decided at death time, shown after the respawn (the HUD restarts in between). */
   pendingHint?: string;
 
+  /** Increases on every fresh attempt (not on respawns), so late AI replies can be dropped. */
+  attempt = 0;
+  /** Context prompts already shown in this attempt (they survive respawns). */
+  readonly promptsSeen = new Set<string>();
   private bankedCoins = 0;
   private bankedScore = 0;
   private levelScore = 0;
@@ -80,6 +84,8 @@ class GameState {
 
   /** A fresh attempt at a level. Keeps only what earlier levels banked. */
   startLevel(levelId: string): void {
+    this.attempt += 1;
+    this.promptsSeen.clear();
     this.currentLevelId = levelId;
     this.deaths = 0;
     this.elapsedMs = 0;

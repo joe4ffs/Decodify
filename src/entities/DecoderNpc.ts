@@ -14,6 +14,13 @@ export class DecoderNpc extends Npc {
   constructor(scene: GameScene, x: number, y: number, lines: string[]) {
     super(scene, x, y, { name: 'DECODER', lines, texture: TEX.decoder });
     this.authored = [...lines];
-    scene.tweens.add({ targets: this, y: y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    scene.tweens.add({
+      targets: this,
+      y: y - 3,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
   }
 }

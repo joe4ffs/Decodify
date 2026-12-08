@@ -80,6 +80,14 @@
       "y": 14
     },
     {
+      "type": "trigger.prompt",
+      "x": 29,
+      "y": 11,
+      "w": 3,
+      "h": 2,
+      "text": "Next ledge is cyan. Jump first, then flip to SIGNAL before you land."
+    },
+    {
       "type": "goal",
       "x": 60,
       "y": 14

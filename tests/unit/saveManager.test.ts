@@ -101,7 +101,11 @@ describe('SaveManager', () => {
     const storage = memoryStorage();
     storage.setItem(
       'decodify.save.v1',
-      JSON.stringify({ version: 1, unlocked: ['1-1', '1-2'], best: { '1-1': { coins: 3, score: 90 } } }),
+      JSON.stringify({
+        version: 1,
+        unlocked: ['1-1', '1-2'],
+        best: { '1-1': { coins: 3, score: 90 } },
+      }),
     );
     const save = new SaveManager(storage);
     expect(save.isUnlocked('1-2')).toBe(true);

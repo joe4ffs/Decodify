@@ -71,8 +71,25 @@ const checkpoint: ObjectRule = (object, level) => {
   return kind === null ? [] : [`must stand on an empty tile, not "${kind}"`];
 };
 
+const prompt: ObjectRule = (object) => {
+  const errors: string[] = [];
+  const text = object.text;
+  if (typeof text !== 'string' || text.trim().length === 0) {
+    errors.push('needs a non-empty `text`');
+  } else if (text.length > PROMPT_TEXT_MAX) {
+    errors.push(`\`text\` must be at most ${PROMPT_TEXT_MAX} characters`);
+  }
+  optionalNumber(object, 'w', 1, errors);
+  optionalNumber(object, 'h', 1, errors);
+  return errors;
+};
+
+/** Longest `trigger.prompt` text, so it fits the HUD toast on one or two lines. */
+export const PROMPT_TEXT_MAX = 90;
+
 export const OBJECT_RULES: Record<string, ObjectRule> = {
   'hazard.firewall': firewall,
   'enemy.drone': drone,
   checkpoint,
+  'trigger.prompt': prompt,
 };

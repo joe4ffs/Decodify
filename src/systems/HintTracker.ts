@@ -9,7 +9,8 @@
  * one death hint and one stall hint per attempt, so hints never nag.
  */
 
-export type HintReason = 'deaths' | 'stalled';
+/** Why a hint is shown: the tracker raises the first two, the H key the last. */
+export type HintReason = 'deaths' | 'stalled' | 'asked';
 
 export interface HintEvent {
   reason: HintReason;

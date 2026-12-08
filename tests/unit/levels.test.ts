@@ -13,7 +13,14 @@ function kindAt(level: LevelDef, x: number, y: number) {
 /** Objects that must stand on something. */
 const GROUNDED = new Set(['goal', 'checkpoint', 'npc.keeper', 'npc.decoder']);
 /** Objects that must not be placed inside terrain. */
-const PLACED_IN_AIR = new Set(['coin', 'shard.secret', 'goal', 'checkpoint', 'npc.keeper', 'npc.decoder']);
+const PLACED_IN_AIR = new Set([
+  'coin',
+  'shard.secret',
+  'goal',
+  'checkpoint',
+  'npc.keeper',
+  'npc.decoder',
+]);
 
 const shipped = WORLDS.flatMap((world) => world.levels);
 
@@ -79,6 +86,17 @@ describe('shipped levels', () => {
     for (const level of shipped.filter((l) => l.world === 2)) {
       expect(
         (level.objects ?? []).some((o) => o.type === 'npc.decoder'),
+        level.id,
+      ).toBe(true);
+    }
+  });
+});
+
+describe('context prompts', () => {
+  it('every World 2 level teaches with at least one prompt', () => {
+    for (const level of WORLDS.flatMap((w) => w.levels).filter((l) => l.world === 2)) {
+      expect(
+        level.objects?.some((o) => o.type === 'trigger.prompt'),
         level.id,
       ).toBe(true);
     }

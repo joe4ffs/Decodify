@@ -20,6 +20,7 @@ The model can only replace that text later, after its reply passes validation.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Decoder NPC (World 2) | Floating cyan sprite. Talks on its own shortly after you arrive or respawn. Walk up to it to read its lines again.                                                                                                                                                       |
 | Run-aware dialogue    | Lines depend on the situation: `arrival`, `firstFlip` (you have not flipped phase yet), `manyDeaths` (4 or more), `slow` (over 1.5× par time), `fast`, `allShards` (every secret shard found).                                                                           |
+| Hints on demand       | Press **H** for a hint about the hazard nearest to you. The built-in hint shows instantly; an AI hint replaces it if one arrives. At most one request every 2.5 s.                                                                                                       |
 | Adaptive hints        | After **3 deaths** or **45 s without progress** in the same 12-tile region, a `◆ DECODER` hint appears. The hint covers the hazard nearest to you: firewall beam, packet drone, phase blocks or spikes.                                                                  |
 | Each hint fires once  | A given region and reason gets one hint per attempt, so the Decoder never nags.                                                                                                                                                                                          |
 | HUD status badge      | Top right: `AI ● online`, `AI ○ offline · built-in`, `AI ○ built-in` (no AI configured) or `AI ◌ …` (not tried yet). It shows the result of the most recent request, so a line served from the cache doesn't change it. The Pause screen shows the same status in words. |
@@ -92,8 +93,8 @@ npm run dev
 ```
 
 Nothing else is needed. The Decoder uses its built-in lines, and the game
-sends no AI requests at all: it only calls a model when `VITE_AI_API_KEY` is
-set, or when `VITE_AI_ENABLED=true` (for a gateway that needs no key).
+sends no AI requests at all: it only calls a model when `AI_API_KEY` is set,
+or when `VITE_AI_ENABLED=true` (for a gateway that needs no key).
 
 ### With a real model
 
@@ -107,14 +108,15 @@ cp .env.example .env.local
 
 ```dotenv
 VITE_AI_BASE_URL=/llm/v1
-VITE_AI_API_KEY=your-unified-key
 VITE_AI_MODEL=auto
+AI_API_KEY=your-unified-key
 FREELLMAPI_URL=http://localhost:3001
 ```
 
 Run `npm run dev` (or `npm run build && npx vite preview`). The browser calls
-`/llm/v1/chat/completions`, and Vite forwards it to `FREELLMAPI_URL`, so there
-are no CORS problems.
+`/llm/v1/chat/completions`, and Vite forwards it to `FREELLMAPI_URL` with
+`Authorization: Bearer <AI_API_KEY>` added on the server side, so the key never
+reaches the browser and there are no CORS problems.
 
 To check the connection, run this in the browser console:
 
@@ -142,8 +144,12 @@ MOCK_MODE=junk npm run ai:mock           # return invalid replies (tests the sch
 ## Keys and shipping
 
 - No key is in `src/`. `.env.local` is git-ignored. Never commit it.
-- Anything prefixed `VITE_` ends up in the bundle. `VITE_AI_API_KEY` is only
-  suitable for a throwaway key on a machine you control.
+- The key lives in `AI_API_KEY`, which is **not** `VITE_`-prefixed, so it never
+  ends up in the bundle: the `/llm` proxy adds it on the server side. The
+  browser only receives a true/false "AI enabled" flag. (An older
+  `VITE_AI_API_KEY` still works for the proxy, with a warning to rename it, and
+  the client never references it.) A build with test keys was checked: neither
+  key appears in `dist/`.
 - The `/llm` proxy only exists under `vite dev` and `vite preview`. A static
   deploy (`dist/`) has no proxy, so the Decoder simply runs offline with its
   built-in lines. To go online in production, put a small serverless function

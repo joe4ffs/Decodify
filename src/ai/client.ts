@@ -6,8 +6,11 @@
  * `.env.local`. Nothing imports this module by default, so the starter stays
  * fully offline unless you wire it in.
  *
+ * The browser never holds an API key. The `/llm` proxy in vite.config.ts adds
+ * `AI_API_KEY` on the server side, so the key never reaches the page bundle.
+ *
  * Rules for the optional AI track (see docs/AI.md):
- *   1. read the endpoint and key from env, never hardcode them;
+ *   1. read the endpoint from env and keep the key server-side, never hardcode it;
  *   2. always keep a non-AI fallback;
  *   3. never await a model call inside the game loop.
  */
@@ -18,7 +21,6 @@ const REQUEST_TIMEOUT_MS = 25_000;
 
 export interface AiConfig {
   baseUrl: string;
-  apiKey: string;
   model: string;
 }
 
@@ -37,25 +39,31 @@ interface ChatCompletion {
   choices?: Array<{ message?: { content?: string } }>;
 }
 
-function env(key: string): string | undefined {
-  const value: unknown = import.meta.env?.[key];
+function nonEmpty(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+/** Parse the build-time AI switch. Pure, so it can be unit tested. */
+export function aiEnabledFrom(flag: unknown): boolean {
+  return flag === 'true' || flag === true;
+}
+
 /**
- * Whether the AI is set up at all: an API key, or `VITE_AI_ENABLED=true` for a
- * keyless gateway (such as `npm run dev:mock`). When it is not, callers should
- * not send requests: a request to a missing gateway logs a console error.
+ * Whether the AI is set up at all. vite.config.ts sets `VITE_AI_ENABLED` when a
+ * server-side `AI_API_KEY` exists, in `npm run dev:mock`, or when you set it for a
+ * keyless gateway. When it is not, callers must not send requests: a request
+ * to a missing gateway logs a console error.
  */
 export function aiConfigured(): boolean {
-  return env('VITE_AI_API_KEY') !== undefined || env('VITE_AI_ENABLED') === 'true';
+  // Static property access only: a dynamic `import.meta.env[key]` would make
+  // Vite bundle every VITE_ variable into the page.
+  return aiEnabledFrom(import.meta.env?.VITE_AI_ENABLED);
 }
 
 export function aiConfig(): AiConfig {
   return {
-    baseUrl: env('VITE_AI_BASE_URL') ?? DEFAULT_BASE_URL,
-    apiKey: env('VITE_AI_API_KEY') ?? '',
-    model: env('VITE_AI_MODEL') ?? DEFAULT_MODEL,
+    baseUrl: nonEmpty(import.meta.env?.VITE_AI_BASE_URL) ?? DEFAULT_BASE_URL,
+    model: nonEmpty(import.meta.env?.VITE_AI_MODEL) ?? DEFAULT_MODEL,
   };
 }
 
@@ -64,7 +72,7 @@ export function aiConfig(): AiConfig {
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
-  const { baseUrl, apiKey, model } = aiConfig();
+  const { baseUrl, model } = aiConfig();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -77,7 +85,6 @@ export async function ask(prompt: string, options: AskOptions = {}): Promise<str
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
       },
       body: JSON.stringify({
         model,

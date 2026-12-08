@@ -1,8 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aiConfigured } from '@/ai/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { aiEnabledFrom } from '@/ai/client';
 import {
   DecoderService,
   MAX_LINE_LENGTH,
+  dialoguePrompt,
+  hintPrompt,
   isDecoderReply,
   situationFor,
   type AskJsonFn,
@@ -19,6 +21,7 @@ import {
 } from '@/ai/fallbacks';
 import { hazardNear } from '@/ai/hazards';
 import { aiStatus } from '@/ai/status';
+import { createGameState } from '@/systems/GameState';
 import { HintTracker, regionFor } from '@/systems/HintTracker';
 import type { LevelDef } from '@/types';
 
@@ -388,10 +391,6 @@ describe('hazardNear', () => {
 });
 
 describe('AI not configured', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it('a disabled service never sends a request but still answers', () => {
     const { ask, calls } = fakeAsk();
     const service = new DecoderService({ ask, now: () => 0, enabled: false });
@@ -414,20 +413,72 @@ describe('AI not configured', () => {
     expect(calls.length).toBe(0);
   });
 
-  it('counts as configured with a key, or with VITE_AI_ENABLED=true', () => {
-    vi.stubEnv('VITE_AI_API_KEY', '');
-    vi.stubEnv('VITE_AI_ENABLED', '');
-    expect(aiConfigured()).toBe(false);
-    vi.stubEnv('VITE_AI_ENABLED', 'true');
-    expect(aiConfigured()).toBe(true);
-    vi.stubEnv('VITE_AI_ENABLED', '');
-    vi.stubEnv('VITE_AI_API_KEY', 'local-test-key');
-    expect(aiConfigured()).toBe(true);
+  it('is enabled only by the build-time switch', () => {
+    expect(aiEnabledFrom('true')).toBe(true);
+    expect(aiEnabledFrom(true)).toBe(true);
+    expect(aiEnabledFrom('false')).toBe(false);
+    expect(aiEnabledFrom('')).toBe(false);
+    expect(aiEnabledFrom(undefined)).toBe(false);
   });
 
   it('the status tracker reports disabled', () => {
     aiStatus.reset();
     aiStatus.disable();
     expect(aiStatus.status).toBe('disabled');
+  });
+});
+
+describe('Decoder identity and attempts', () => {
+  it('keeps AI lines per speaker, so two Decoders in a level do not share them', async () => {
+    const { ask, calls } = fakeAsk();
+    let clock = 0;
+    const service = new DecoderService({ ask, now: () => clock });
+    service.dialogue(
+      run({ deaths: 6 }),
+      () => {},
+      () => true,
+      ['A'],
+      '6,14',
+    );
+    calls[0]!.resolve({ lines: ['First Decoder line.'] });
+    await flush();
+    clock += 10_000;
+    const second = service.dialogue(
+      run({ deaths: 6 }),
+      () => {},
+      () => true,
+      ['B'],
+      '29,14',
+    );
+    expect(second).not.toEqual(['First Decoder line.']);
+    expect(
+      service.dialogue(
+        run({ deaths: 6 }),
+        () => {},
+        () => true,
+        ['A'],
+        '6,14',
+      ),
+    ).toEqual(['First Decoder line.']);
+  });
+
+  it('tells the model what this Decoder teaches', () => {
+    expect(dialoguePrompt(run(), 'arrival', ['Press X to flip.'])).toContain('Press X to flip.');
+  });
+
+  it('starts a new attempt on each fresh level start, not on respawn', () => {
+    const state = createGameState();
+    state.startRun('2-1');
+    const first = state.attempt;
+    state.addDeath();
+    expect(state.attempt).toBe(first);
+    state.startLevel('2-1');
+    expect(state.attempt).toBe(first + 1);
+  });
+});
+
+describe('hints on demand', () => {
+  it('tells the model the player asked', () => {
+    expect(hintPrompt(run(), 'beam', 'asked')).toContain('pressed H');
   });
 });

@@ -135,7 +135,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A/D move   SPACE jump   X/SHIFT flip phase   ESC pause   M mute   ~ tuning',
+        'A/D move   SPACE jump   X/SHIFT flip   H hint   ESC pause   M mute   ~ tuning',
         { fontFamily: GAME.MONO, fontSize: '13px', color: UI.dim },
       )
       .setOrigin(0.5);
